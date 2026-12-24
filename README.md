@@ -39,6 +39,27 @@ restaurant_id, name, veg_type, jain_friendly, spice_level, allergens, price
 (whole rupees), prep_minutes and rating. Normalize profile peanuts to peanut.
 Delivery speed and default address coordinates are unspecified.
 
-Use Alembic revisions against local SQLite or PostgreSQL via DATABASE_URL.
-Seed by primary key in one transaction after validating the archive. Preserve
-user and order data across repeated seeds.
+The seed command runs forward-only SQLAlchemy revisions recorded in
+schema_versions before the catalogue transaction. Run `python -m backend.migrate`
+to apply just the schema changes. SQLite is the tested default. PostgreSQL
+requires the psycopg driver and a postgresql+psycopg DATABASE_URL.
+
+## Identity and discovery
+
+POST `/api/eval/token` with JSON such as
+`{"diet":"veg","allergens":["peanuts"],"budget":500,"city":"Bengaluru"}`.
+Each request creates a fresh isolated user and returns a token. Use
+`Authorization: Bearer <token>` on subsequent requests. Sessions last 24 hours.
+For a persistent account POST `/api/auth/signup` with email, password (8–128
+characters) and a nested profile using those same fields plus address.
+Login takes email and password. Logout revokes the current token.
+GET or PATCH `/api/profile` to review or change preferences.
+
+GET `/api/restaurants` or `/api/restaurants/R001/menu?limit=25`. Search returns
+up to three matching dishes per open restaurant. The profile sets hard limits.
+Use min_rating for restaurant rating, spice_level for minimum heat, max_spice,
+max_price, cuisine, query, exclude_allergens and max_eta_minutes to narrow results.
+Both optional coordinates lat and lng must be supplied together. Otherwise
+the simulation uses city centre coordinates, including for text addresses.
+Travel minutes equal great-circle distance in km times three, rounded up
+(20 km/h), plus dish preparation time for the full ETA.

@@ -1,0 +1,78 @@
+import secrets
+from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, Header, Query
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from .db import engine
+from .identity import (Login, Signup, Profile, register, issue, digest, password_hash,
+                       users, sessions, principal, profile_for)
+from .search import search, Filters
+
+router = APIRouter(prefix="/api")
+User = Annotated[str,Depends(principal)]
+
+
+@router.post("/eval/token")
+def evaluation(body: Profile):
+    return register(body)
+
+
+@router.post("/auth/signup")
+def signup(body: Signup):
+    try:
+        return register(body.profile,body)
+    except IntegrityError:
+        raise HTTPException(409,"EMAIL_IN_USE")
+
+
+@router.post("/auth/login")
+def login(body: Login):
+    with engine.begin() as conn:
+        row = conn.execute(select(users).where(users.c.email==body.email)).first()
+        salt, expected = row.password.split(":") if row else ("00"*16,"")
+        if not secrets.compare_digest(expected,password_hash(body.password,salt)):
+            raise HTTPException(401,"INVALID_CREDENTIALS")
+        return issue(conn,row.id)
+
+
+@router.post("/auth/logout")
+def logout(uid: User, authorization: str = Header()):
+    with engine.begin() as conn:
+        conn.execute(sessions.delete().where(sessions.c.owner==uid,
+                     sessions.c.digest==digest(authorization.split(" ",1)[1])))
+    return {"ok":True}
+
+
+@router.get("/profile")
+def profile(uid: User):
+    with engine.connect() as conn:
+        return profile_for(conn,uid)
+
+
+@router.patch("/profile")
+def edit(uid: User, changes: dict):
+    with engine.begin() as conn:
+        conn.execute(users.update().where(users.c.id==uid).values(version=users.c.version+1))
+        current = profile_for(conn,uid)
+        if "city" in changes and changes["city"]!=current["city"]:
+            current.update(lat=None,lng=None,address="City centre")
+        try:
+            data = Profile.model_validate({**current,**changes}).model_dump()
+        except ValidationError:
+            raise HTTPException(422,"INVALID_PROFILE")
+        conn.execute(users.update().where(users.c.id==uid).values(profile=data))
+        return data
+
+
+@router.get("/restaurants")
+def catalogue(uid: User, filters: Annotated[Filters,Query()]):
+    with engine.connect() as conn:
+        return search(conn,profile_for(conn,uid),filters)
+
+
+@router.get("/restaurants/{rid}/menu")
+def menu(uid: User, rid: str, filters: Annotated[Filters,Query()]):
+    with engine.connect() as conn:
+        matches = search(conn,profile_for(conn,uid),filters,rid)
+        return matches[0]["items"] if matches else []

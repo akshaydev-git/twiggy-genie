@@ -2,14 +2,15 @@
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from .catalogue import load
-from .db import engine, metadata, restaurants, dishes
+from .db import engine, restaurants, dishes
+from .migrate import migrate
 
 
 def seed(db=engine):
     places, items, _ = load()
     insert = {"sqlite": sqlite_insert, "postgresql": pg_insert}[db.dialect.name]
+    migrate(db)
     with db.begin() as conn:
-        metadata.create_all(conn)
         for table, records in [(restaurants, places), (dishes, items)]:
             # Explicit projection drops untrusted text and any unexpected fields.
             rows = [{key: row[key] for key in table.c.keys()} for row in records]
