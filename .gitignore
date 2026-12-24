@@ -1,0 +1,17 @@
+.tools/
+.venv/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.zip
+*.pdf
+*.log
+*.pem
+*.key
+__pycache__/
+.pytest_cache/
+*.py[cod]
+node_modules/
+dist/
+data/
