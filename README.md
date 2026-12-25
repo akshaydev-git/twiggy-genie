@@ -63,3 +63,32 @@ Both optional coordinates lat and lng must be supplied together. Otherwise
 the simulation uses city centre coordinates, including for text addresses.
 Travel minutes equal great-circle distance in km times three, rounded up
 (20 km/h), plus dish preparation time for the full ETA.
+
+## MCP connection
+
+Run the server as above. Request a fresh token at the same origin.
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/eval/token -H 'Content-Type: application/json' -d '{"city":"Bengaluru","diet":"veg","allergens":["peanuts"],"budget":500}'
+```
+
+Select Streamable HTTP in your MCP client. Use `http://127.0.0.1:8000/mcp`
+with the Authorization header set to `Bearer <token>`. Discover schemas with
+tools/list. Run `python -m pytest tests/test_mcp.py` for a real loopback SDK session.
+
+| Tool | Main inputs | Result |
+|---|---|---|
+| search_restaurants | optional search filters | restaurants with matching items |
+| get_menu | restaurant_id, optional filters | safe menu items |
+| add_to_cart | dish_id, quantity, operation, replacement_id, cart_version, request_constraints | updated cart |
+| view_cart | none | lines, total, version |
+| preview_order | none | snapshot with confirmation_id and expiry |
+| place_order | confirmation_id | order or a second approval request |
+| track_order | order_id | current status |
+| cancel_order | order_id | cancellation status |
+
+The cart accepts one restaurant. Operations are add, set, remove and swap.
+Use request_constraints.max_total for a stricter total. No fees are added.
+Show the preview and wait for explicit consent before using its five-minute ID.
+Above INR 2,000 ask again and submit the new ID only after a second approval.
+Each simulated stage lasts 30 seconds. Cancellation closes at PREPARING.

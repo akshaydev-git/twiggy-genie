@@ -3,7 +3,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .api import router
 
-app = FastAPI(title="Twiggy Genie")
+from contextlib import asynccontextmanager
+from starlette.routing import Route
+from .protocol import server, AuthenticatedMCP
+
+
+@asynccontextmanager
+async def lifespan(app):
+    async with server.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+app.router.routes.append(Route("/mcp",AuthenticatedMCP()))
 app.include_router(router)
 
 
