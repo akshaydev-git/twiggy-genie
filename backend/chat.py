@@ -1,0 +1,182 @@
+import asyncio
+import json
+import os
+import re
+import time
+from weakref import WeakValueDictionary
+from fastapi import APIRouter, Header
+from fastapi.responses import StreamingResponse
+from pydantic import Field
+from sqlalchemy import Table, Column, ForeignKey, JSON, select
+from . import api
+from .db import metadata
+from .identity import Strict, profile_for
+from .client import connect
+from .planner import model_plan, interpret, summary, explain
+
+chats=Table("chats",metadata,Column("owner",ForeignKey("users.id"),primary_key=True),
+            Column("state",JSON,nullable=False))
+router=APIRouter()
+locks=WeakValueDictionary()
+
+
+class Message(Strict):
+    text:str=Field(min_length=1,max_length=1200)
+
+
+def mode():
+    return "model" if all(os.getenv(k) for k in ("MODEL_NAME","MODEL_API_KEY","MODEL_BASE_URL")) else "local"
+
+
+@router.get("/api/chat")
+def read_chat(uid:api.User):
+    with api.engine.connect() as conn:
+        data=conn.scalar(select(chats.c.state).where(chats.c.owner==uid)) or {"history":[]}
+        return dict(data,mode=mode())
+
+
+def save(uid,state):
+    with api.engine.begin() as conn:
+        conn.execute(chats.delete().where(chats.c.owner==uid))
+        conn.execute(chats.insert().values(owner=uid,state=state))
+
+
+async def local(text,state,profile,call):
+    filters,rules,count=interpret(text)
+    choices=state.get("choices",[])
+    pick=re.fullmatch(r"(?:add |order |the )?(first|second|third|[123]|d\d{4})(?: one)?",text)
+    if pick and choices:
+        key=pick[1]
+        dish=next((x for x in choices if x["id"]==key.upper()),None)
+        if not dish and not key.startswith("d"):
+            index={"first":0,"second":1,"third":2,"1":0,"2":1,"3":2}[key]
+            dish=choices[index] if index<len(choices) else None
+        if not dish:
+            return "Which of the listed dishes should I add?"
+        return await add(call,dish["id"],state.get("count",1),state.get("rules",{}))
+    if re.search(r"\b(make it|remove|swap|change|instead|less spicy)\b",text):
+        cart=await call("view_cart")
+        items=cart.get("items",[])
+        matches=[i for i in items if any(w in text for w in i["name"].lower().split() if len(w)>3)]
+        if len(items)==1:
+            matches=items
+        if len(matches)!=1:
+            return "Which dish should I change?"
+        d=matches[0]
+        args=dict(dish_id=d["id"],cart_version=cart["cart_version"])
+        if "remove" in text:
+            return summary(await call("add_to_cart",operation="remove",**args))
+        if any(x in text for x in ("swap","instead","less spicy")):
+            menu=await call("get_menu",restaurant_id=d["restaurant_id"])
+            target=text.split(" for ")[-1] if " for " in text else text
+            term=interpret(target)[0].get("query","")
+            alt=next((x for x in menu["items"] if x["id"]!=d["id"] and
+                      (x["spice_level"]<d["spice_level"] if "less spicy" in text else
+                       term and term in x["name"].lower())),None)
+            if not alt:
+                return "I couldn't find a suitable replacement at this restaurant. Try another dish?"
+            args.update(operation="swap",replacement_id=alt["id"])
+        else:
+            args.update(operation="set",quantity=count)
+        updated=await call("add_to_cart",**args)
+        return summary(updated if updated.get("error") else await call("preview_order"))
+    if not filters:
+        return "What dish or cuisine would you like, and how much should I spend?"
+    filters["max_price"]=min(filters.get("max_price",100000),profile["budget"]//max(count,1))
+    rows=(await call("search_restaurants",**filters)).get("restaurants",[])
+    if not rows:
+        return "I couldn't find a matching dish within your diet, allergy and budget limits. Try another dish?"
+    options=[dict(d,restaurant=p["name"]) for p in rows for d in p["items"]][:3]
+    state.update(choices=options,rules=rules,count=count)
+    if re.search(r"\b(order|add|get me|buy)\b",text):
+        return await add(call,options[0]["id"],count,rules)
+    return "Which one would you like? "+ "  ".join(
+        f"{i}. {x['name']} · ₹{x['price']} · {x['eta_minutes']} min" for i,x in enumerate(options,1))
+
+
+async def add(call,key,count,rules):
+    result=await call("add_to_cart",dish_id=key,quantity=count,request_constraints=rules)
+    return explain(result["error"]) if result.get("error") else summary(await call("preview_order"))
+
+
+async def turn(uid,authorization,message,queue):
+    async with locks.setdefault(uid,asyncio.Lock()):
+        state=read_chat(uid)
+        history=state["history"]
+        pending=state.pop("pending",None)
+        text=message.lower().strip(" .!")
+        trace=[]
+        with api.engine.connect() as conn:
+            profile=profile_for(conn,uid)
+        try:
+            async with asyncio.timeout(65),connect(os.getenv("INTERNAL_URL","http://127.0.0.1:8000"),authorization) as session:
+                schemas=(await session.list_tools()).tools
+                permitted={s.name for s in schemas}
+                approved=text in ("yes","confirm","yes please","place order","confirm order","yes, place it")
+                async def call(name,**args):
+                    if name not in permitted or len(trace)>=12:
+                        raise ValueError("Invalid tool request")
+                    if name=="place_order" and not (approved and pending and
+                            pending["confirmation_id"]==args.get("confirmation_id")):
+                        return {"error":"CONFIRMATION_INVALID"}
+                    await queue.put(("tool",{"name":name}))
+                    response=await session.call_tool(name,args)
+                    data=response.structuredContent or {"error":"INVALID_INPUT"}
+                    trace.append(dict(name=name,error=data.get("error")))
+                    if data.get("confirmation_id"):
+                        state["pending"]=data
+                    if data.get("order_id"):
+                        state["order_id"]=data["order_id"]
+                    if name=="add_to_cart" and not data.get("error"):
+                        state.pop("choices",None)
+                    await queue.put(("result",dict(name=name,data=data)))
+                    return data
+
+                if approved:
+                    if pending:
+                        reply=summary(await call("place_order",confirmation_id=pending["confirmation_id"]))
+                    else:
+                        reply="Please preview the cart first. No order was placed."
+                elif text in ("no","never mind","stop","cancel preview"):
+                    reply="I left your cart unchanged."
+                elif text in ("checkout","check out","preview","review order","preview order","order now"):
+                    reply=summary(await call("preview_order"))
+                elif text in ("cart","view cart","show cart"):
+                    reply=summary(await call("view_cart"))
+                elif re.fullmatch(r"(track|cancel)( my)?( order)?( [0-9a-f]{20})?",text):
+                    oid=text.split()[-1] if len(text.split()[-1])==20 else state.get("order_id")
+                    reply=summary(await call(text.split()[0]+"_order",order_id=oid)) if oid else "Which order ID?"
+                elif state["mode"]=="model":
+                    reply=await model_plan(message,history,profile,schemas,call)
+                else:
+                    reply=await local(text,state,profile,call)
+        except Exception:
+            reply="I couldn't complete that request. Check your cart and orders before retrying."
+            state.pop("pending",None)
+            await queue.put(("error",{"message":reply}))
+        history.extend([dict(role="user",text=message),dict(role="assistant",text=reply,trace=trace)])
+        state["history"]=history[-40:]
+        save(uid,state)
+        for chunk in re.findall(r"\S+\s*",reply):
+            await queue.put(("text",chunk))
+            await asyncio.sleep(0)
+        await queue.put(("done",{"mode":state["mode"],"pending":state.get("pending")}))
+
+
+@router.post("/api/chat")
+async def chat(uid:api.User,body:Message,authorization:str=Header()):
+    async def stream():
+        queue=asyncio.Queue()
+        async def run():
+            try:
+                await turn(uid,authorization,body.text,queue)
+            finally:
+                await queue.put(None)
+        task=asyncio.create_task(run())
+        try:
+            while (item:=await queue.get()) is not None:
+                yield "event: "+item[0]+"\ndata: "+json.dumps(item[1])+"\n\n"
+        finally:
+            task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+    return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-store"})
