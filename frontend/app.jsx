@@ -4,6 +4,7 @@ import {Sparkles,Compass,ReceiptText,MapPin,ChevronDown,ShoppingBag,ArrowUp,Arro
  UserRound,SlidersHorizontal,Leaf,Clock3,Plus,Minus,X,Search,Check,ChevronRight,LoaderCircle,IndianRupee,ShieldCheck,RotateCcw} from 'lucide-react'
 import {Genie,Bag} from './art'
 import {Mascot,Prompt,flyToCart} from './interactive'
+import {meal,Dictate,ReadAloud,Share,Join} from './bonus'
 import './style.css'
 import './motion.css'
 import {Restaurants,CartItems,DishPreview} from './dishes'
@@ -11,14 +12,14 @@ import {Restaurants,CartItems,DishPreview} from './dishes'
 import {Picker,cityChoices,dietChoices,diets,CityArt} from './picker'
 const fresh={city:cityChoices[0].value,address:'City centre',diet:'veg',budget:500,allergens:[]}
 const moveCity=(p,city)=>({...p,city,address:'City centre',lat:null,lng:null})
-const examples=[['🌶️','Something spicy','Under ₹300','Find something spicy under ₹300'],['🥗','Keep it light','Fresh & healthy','Show me healthy food'],['🍛','Biryani time','Ready in 30 min','Find biryani within 30 minutes'],['🍨','Something sweet','Desserts under ₹200','Find a dessert under ₹200']]
+const examples=hour=>[['🌶️','Something spicy','Under ₹300','Find something spicy under ₹300'],['🥗','Keep it light','Fresh & healthy','Show me healthy food'],meal(hour),['🍨','Something sweet','Desserts under ₹200','Find a dessert under ₹200']]
 const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED']
 const pretty=s=>s?.replaceAll('_',' ').toLowerCase()
 let token=localStorage.twiggy
 async function api(path,data,method,stream=false){
  const r=await fetch('/api/'+path,{method:method||(data?'POST':'GET'),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:data?JSON.stringify(data):undefined})
  if(!r.ok){
-  if(r.status===401&&path!=='auth/login'){delete localStorage.twiggy;location.reload()}
+  if(r.status===401&&path!=='auth/login'){delete sessionStorage.invite;delete localStorage.twiggy;location.reload()}
   const info=await r.json().catch(()=>({}))
   throw Error(pretty(info.detail)||'Please try again')
  }
@@ -128,6 +129,7 @@ function App(){
   <div className="lines"><strong>{cart.restaurant}</strong><CartItems {...{cart,busy,change,inspect}}/>
    {cart.error?<p>{pretty(cart.error)}. Remove an item to continue.</p>:<><div className="row total">Total <b>₹{cart.total}</b></div>
    <small>{cart.eta_minutes} min · {cart.address}, {cart.city}</small>
+   <Share {...{api,busy,run,preview,setCart,cart}}/>
    {valid&&<p>{quote.high_value?'Above ₹2,000 · Approval '+quote.stage+' of 2. ':''}Preview expires in {Math.ceil(quote.expires_at-now/1000)}s</p>}
    <button className="primary" disabled={busy} onClick={()=>send(valid?'Confirm':'Checkout')}>{checkout}</button></>}</div>}
   <div className="prefs"><div className="row"><h3>Food preferences</h3><button className="link" onClick={()=>show('Preferences')}>Edit</button></div>
@@ -148,7 +150,7 @@ function App(){
  {!log.length||home?<div className="welcome">
  <Mascot/><h1>What are you <em>craving?</em></h1>
  <p>Tell me your mood, budget or diet. I’ll find your next meal.</p>
- <div className="suggest">{examples.map(example=><Prompt key={example[1]} example={example} busy={busy} send={send}/>)}</div>
+ <div className="suggest">{examples(new Date(now).getHours()).map(example=><Prompt key={example[1]} example={example} busy={busy} send={send}/>)}</div>
  {log.length>0&&<button className="link resume" onClick={()=>setHome(false)}>Return to conversation <ChevronRight/></button>}
  </div>:
  <div className="messages">{log.map((m,i)=><article key={i} className={m.role}>
@@ -156,6 +158,7 @@ function App(){
  {m.trace.map((t,j)=><small key={j}>{t.error?'×':'✓'} {pretty(t.name)} {pretty(t.error)}</small>)}</details>}
  {m.working&&<small>Running {pretty(m.working)}…</small>}
  <div className="bubble">{m.text||'Thinking…'}</div>
+ {m.role==='assistant'&&m.text&&!busy&&<ReadAloud text={m.text}/>}
  {i===log.length-1&&m.picks&&m.picks.map((d,j)=><button key={d.id} className="choice" disabled={busy} onClick={()=>send(['First','Second','Third'][j])}><Plus/>{d.name} · ₹{d.price}</button>)}
  {m.order&&<button className="link" onClick={()=>navigate('Orders')}>View orders <ChevronRight/></button>}
  {i===log.length-1&&valid&&<div className="row"><button className="primary" disabled={busy} onClick={()=>send('Confirm')}>{checkout}</button><button onClick={()=>send('No')}>Not now</button></div>}
@@ -165,7 +168,7 @@ function App(){
  <div className="compose">
  {orders.some(o=>o.seconds_remaining)&&<button className="link" aria-live="polite" onClick={()=>navigate('Orders')}><Clock3/>{orders.find(o=>o.seconds_remaining).restaurant} · {pretty(orders.find(o=>o.seconds_remaining).status)}<ChevronRight/></button>}
  {!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
- <button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
+ <Dictate {...{type,busy,warn}}/><button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
  <small>{mode==='local'?'Local mode':'AI tool calling'} · Simulated orders only</small></div></>:
  page==='Explore'?<div className="scroll explore"><h2 className="row"><CityArt city={profile.city}/>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
  {!places.length&&!busy&&<p>No matches for your preferences.</p>}
@@ -178,6 +181,7 @@ function App(){
  {o.status!=='CANCELLED'&&<progress value={stages.indexOf(o.status)+1} max={5}/>}
  {o.can_cancel&&<button className="link" disabled={busy} onClick={()=>run(async()=>{await api('orders/'+o.order_id+'/cancel',{});await refresh()})}>Cancel order</button>}</div>)}</div>}
  </section>{sidebar}</main>
+ {token&&<Join api={api}/>}
  {modal&&modal!=='bag'&&<Settings {...{profile,modal,show,run,busy}} destination={destination} clearDestination={()=>setDestination(null)}/>}
  {selection&&<DishPreview {...{selection,cart,busy,change,error}} close={()=>{select(null);warn('')}}/>}
  {error&&!selection&&<button role="alert" className="toast" onClick={()=>warn('')}>{error} <X/></button>}</>
@@ -189,8 +193,8 @@ function Settings({profile,modal,show,run,busy,destination,clearDestination}){
  const account=modal==='Account',prefs=modal==='Preferences',signup=modal==='Sign up'
  const submit=e=>{e.preventDefault();run(async()=>{
   if(prefs)await api('profile',p,'PATCH')
-  else if(account){await api('auth/logout',{});delete localStorage.twiggy}
-  else {token=localStorage.twiggy=(await api(signup?'auth/signup':'auth/login',signup?{email,password,profile:p}:{email,password})).token;delete localStorage.guest}
+  else if(account){await api('auth/logout',{});delete sessionStorage.invite;delete localStorage.twiggy}
+  else {token=localStorage.twiggy=(await api(signup?'auth/signup':'auth/login',signup?{email,password,profile:p}:{email,password})).token;delete sessionStorage.invite;delete localStorage.guest}
   location.reload()
  })}
  return <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)show('')}}><form className="settings" role="dialog" aria-label={modal} onSubmit={submit}>

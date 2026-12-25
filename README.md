@@ -39,6 +39,29 @@ Run `node tests/public.cjs` with Playwright and Chrome installed for a
 clean mobile browser check. See [architecture](ARCHITECTURE.md) and the
 [walkthrough rehearsal](WALKTHROUGH.md).
 
+## Bonus walkthrough
+
+* **Voice**. In Chrome on HTTPS or localhost, tap the microphone, allow
+  access, say “cart dikhao” and check the transcript before sending.
+  Tap **Read aloud** on a reply. Availability and language accuracy depend on
+  browser and installed voices. The browser may process speech remotely.
+* **Hinglish**. Try “Mujhe veg dosa 400 ke andar dikhao”, “pehla wala”,
+  “do kar do” and “bill dikhao”. “Haan” approves only a current preview.
+  “Nahi” declines. This supports common Roman Hindi phrases and mixed
+  replies. Free-form translation and Devanagari are outside its scope.
+* **Group order**. Add a dish, choose **Start group order** and copy the
+  link to a private window. Friends can see the shared basket and add
+  single servings from the same restaurant. Select **Refresh basket** to
+  see other additions. Host updates are automatic. The link is private to
+  its holders, expires in 30 minutes and closes on host edit, profile
+  change, review or **End sharing**. Only the host can confirm.
+* **Time-based suggestions**. The third welcome card changes with the
+  device clock for breakfast, lunch, tea, dinner and late nights.
+
+Run `node tests/bonus.cjs` with the app on port 18679 or set `TEST_URL`
+to its origin. The test uses isolated guest sessions and simulated speech
+callbacks. Check actual audio separately on a supported device.
+
 ## AI usage log
 
 OpenAI Codex assisted with planning from the brief, implementing the

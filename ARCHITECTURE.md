@@ -80,3 +80,21 @@ is a fallback if a stream disconnects. "My usual" ranks previously ordered
 dishes by number of non-cancelled orders in the current city. It checks up
 to six candidates against current menus before offering a single serving.
 Selecting the suggestion still requires a cart check and a fresh preview.
+
+## Shared carts and input
+
+The group_links table stores one token digest and expiry per host. The
+invite travels in a URL fragment and is sent only in authenticated POST
+bodies. Visitors see menu entries, line names, quantities and total. They
+cannot retrieve the host address or a confirmation token. Each addition
+locks the host row, rechecks the invitation, filters dishes for both
+profiles and revalidates the complete host cart. The host budget funds
+the group. A member's personal cart and spending limit stay separate.
+Starting a group invalidates any quote. An owner review closes sharing in
+the same transaction that creates the next quote. Host polling trades a
+short display delay for a simpler reconnect path.
+
+Speech input edits a draft. Spoken output is opt-in per reply. The meal
+card is selected locally and still runs a normal search. Roman Hindi
+phrases are normalized before routing. Approval still needs the observed
+preview ID and a successful server-side redemption.

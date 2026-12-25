@@ -1,0 +1,12 @@
+.compose form .voice,.contribution button{width:38px;height:38px;border-radius:50%;color:var(--accent);background:var(--wash);padding:7px}
+.compose form .listening,.contribution button:hover,.compose form .voice:hover{background:var(--accent);color:white}
+.aloud,.invite,.sharing button{font-size:13px;gap:6px;margin:6px 0}
+.aloud svg,.invite svg,.sharing svg{width:16px;height:16px}
+.sharing{background:var(--wash);border-radius:14px;padding:12px;margin:10px 0;font-size:14px}
+.sharing input{width:100%;margin-top:8px;padding:7px;border:1px solid var(--line);border-radius:9px}
+.party{z-index:100}
+.party .settings{gap:10px}
+.party .row button:last-child{margin-left:auto;flex-shrink:0}
+.party .contribution{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.party [role=status]{position:sticky;top:0;background:white;color:#96421c;z-index:2}
+@media(max-width:540px){.compose form{gap:6px;padding-left:12px}.compose form>svg{display:none}}

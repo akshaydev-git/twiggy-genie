@@ -17,6 +17,8 @@ orders = Table("orders",metadata,Column("id",String,primary_key=True),
                Column("owner",ForeignKey("users.id"),nullable=False,index=True),
                Column("receipt",String,unique=True),field("snapshot",JSON),
                field("created",Integer),field("stage",Integer))
+groups = Table("group_links",metadata,Column("owner",ForeignKey("users.id"),primary_key=True),
+               Column("digest",String,unique=True,nullable=False),field("expires",Integer))
 STATES = ["PLACED","ACCEPTED","PREPARING","OUT_FOR_DELIVERY","DELIVERED"]
 
 
@@ -145,6 +147,8 @@ def transact(db, uid, action, payload=None):
                           total=None,cart_version=cart["version"],error=exc.detail)
         if action=="view_cart":
             return result
+        # Freeze shared additions when the owner edits or previews via any client.
+        conn.execute(groups.delete().where(groups.c.owner==uid))
         if action in ("preview_order","place_order"):
             require(cart["items"],"CART_EMPTY")
             signature = hashlib.sha256(json.dumps([uid,user.version,result],sort_keys=True).encode()).hexdigest()

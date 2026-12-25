@@ -14,6 +14,8 @@ from .identity import (Login, Signup, Profile, register, issue, digest, password
                        users, sessions, principal, profile_for)
 from .search import search, Filters
 from .commerce import transact, Edit, Approval
+from .groups import Invite, share, contribute
+from .commerce import groups
 
 router = APIRouter(prefix="/api")
 User = Annotated[str,Depends(principal)]
@@ -68,6 +70,7 @@ def edit(uid: User, changes: dict):
         except ValidationError:
             raise HTTPException(422,"INVALID_PROFILE")
         conn.execute(users.update().where(users.c.id==uid).values(profile=data))
+        conn.execute(groups.delete().where(groups.c.owner==uid))
         return data
 
 
@@ -89,6 +92,21 @@ def explore(uid: User, filters: Annotated[Filters,Query()]):
     """Return the matching variants together, without a request per restaurant."""
     with engine.connect() as conn:
         return search(conn,profile_for(conn,uid),filters,items_per_place=25)
+
+
+@router.post("/group")
+def start_group(uid: User):
+    return share(engine,uid)
+
+
+@router.delete("/group")
+def stop_group(uid: User):
+    return share(engine,uid,close=True)
+
+
+@router.post("/group/visit")
+def visit_group(uid: User, body: Invite):
+    return contribute(engine,uid,body)
 
 
 @router.get("/cart")

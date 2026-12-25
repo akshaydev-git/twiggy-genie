@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy import Table, Column, ForeignKey, JSON, select
 from . import api
+from .hinglish import normalize as normalize_phrase
 from .db import metadata
 from .identity import Strict, profile_for
 from .client import connect
@@ -171,7 +172,7 @@ async def turn(uid,authorization,message,queue,observed):
         history=state["history"]
         state["model_responses"]=0
         pending=state.pop("pending",None)
-        text=message.lower().strip(" .!")
+        text,hinglish=normalize_phrase(message.lower().strip(" .!"))
         if observed!=(pending or {}).get("confirmation_id") and text in APPROVALS:
             await queue.put(("text","The preview changed. Review your cart before confirming."))
             await queue.put(("done",{"mode":state["mode"],"pending":None}))
@@ -228,11 +229,11 @@ async def turn(uid,authorization,message,queue,observed):
                 elif state.get("clarification") or (state.get("choices") and re.fullmatch(
                         r"(?:(?:add|order) )?(?:the )?(first|second|third|[123]|d\d{4})(?: one)?",text)):
                     reply=await local(text,state,profile,call)
-                elif state["mode"]=="model":
+                elif state["mode"]=="model" and not (hinglish and text.startswith("make it ")):
                     discover=not history or bool(state.get("choices")) or not re.search(
                         r"\b(cart|change|remove|swap|instead|make it|replace|track|edit|add another)\b",text)
                     state.pop("choices",None)
-                    reply=await model_plan(message,history,profile,schemas,call,state,discover=discover)
+                    reply=await model_plan(text if hinglish else message,history,profile,schemas,call,state,discover=discover)
                 else:
                     reply=await local(text,state,profile,call)
         except ProviderLimit:
@@ -243,6 +244,13 @@ async def turn(uid,authorization,message,queue,observed):
             reply="I couldn't complete that request. Check your cart and orders before retrying."
             state.pop("pending",None)
             await queue.put(("error",{"message":reply}))
+        if hinglish:
+            if text=="no":
+                reply="Theek hai, cart mein koi badlav nahi kiya."
+            elif state.get("pending"):
+                reply+=" Total check karke hi haan bolna."
+            elif state.get("choices"):
+                reply+=" Kaunsa chahiye? Pehla, dusra ya teesra?"
         history.extend([dict(role="user",text=message),dict(role="assistant",text=reply,trace=trace)])
         state["history"]=history[-40:]
         save(uid,state)

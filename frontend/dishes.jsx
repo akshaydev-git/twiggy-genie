@@ -36,7 +36,7 @@ const base=d=>d.name.replace(/ \((Regular|Large|Combo|Special)\)$/,'')
 const variant=d=>d.name.slice(base(d).length+2,-1)||'Classic'
 // A stable, ID-based photo also works after reloading directly into the cart.
 const shot=d=>Number(d.id.slice(1))%2
-function Photo({dish}){
+export function Photo({dish}){
  const image=photos.get(base(dish))
  if(!image)return <Utensils/>
  return <span className="dish-crop" aria-hidden="true"><img key={dish.id} alt="" draggable="false" src={image.urls[shot(dish)]||image.urls[0]}
