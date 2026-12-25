@@ -1,0 +1,189 @@
+@font-face{font-family:DM;src:url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');font-weight:100 1000;font-display:swap}
+@font-face{font-family:Fraunces;src:url('@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2') format('woff2');font-style:italic;font-weight:100 900;font-display:swap}
+
+:root{
+ font-family:DM,"Segoe UI",sans-serif;
+ --ink:#301f1c;--accent:#d64113;--line:#efe3d8;--muted:#76645b;
+ --lift:cubic-bezier(.2,.8,.2,1.15);
+ background:radial-gradient(ellipse at left top,#fff0de,transparent 60%),linear-gradient(120deg,#fffaf6,#fff3e7)
+}
+header{background:#fffcf8e8;box-shadow:0 4px 20px #a74c1605}
+.brand{font-weight:950;letter-spacing:-1.65px}
+.brand span{font-weight:720}
+.brand:hover svg{transform:rotate(-12deg) scale(1.15)}
+button,button svg,.compose form,.scroll form,.place{transition:transform .24s var(--lift),color .2s,background-color .2s,border-color .2s,box-shadow .25s}
+button:active:not(:disabled){transform:scale(.96)}
+button:focus-visible,summary:focus-visible{outline:3px solid #c44918;outline-offset:3px}
+nav button{position:relative;isolation:isolate;font-weight:650}
+nav button:hover{background:#fff4eb}
+nav button[aria-pressed=true]{background:#ffebde;box-shadow:inset 0 0 0 1px #ffdfc9}
+nav button[aria-pressed=true] svg{animation:pop .45s var(--lift)}
+nav button:hover svg,.avatar:hover svg{transform:translateY(-2px) rotate(-8deg)}
+main{gap:clamp(16px,1.7vw,28px);padding:clamp(16px,3vh,32px) 0}
+.workspace,aside{border-radius:28px;box-shadow:0 14px 36px -20px #a04d1926,inset 0 1px 0 #fff}
+.workspace{animation:arrive .36s ease-out;isolation:isolate;position:relative;background:#fffdfa}
+.workspace.intro{
+ background:radial-gradient(ellipse 56% 46% at 50% 22%,#ffdcad88,transparent),
+ radial-gradient(ellipse 50% 65% at -12% 13%,#ffd8afa1,transparent),
+ radial-gradient(ellipse 45% 70% at 111% 35%,#ffbb9b66,transparent),
+ linear-gradient(175deg,#fff4e8 0%,#fffdf9 63%,#fff 100%)
+}
+.intro:before,.intro:after{
+ content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
+ background:repeating-radial-gradient(ellipse at 50% 26%,transparent 0 63px,#e99a501d 64px,transparent 65px 90px);
+ mask-image:linear-gradient(#000 5%,transparent 57%)
+}
+.intro:after{
+ background:radial-gradient(#e18a4c40 1.25px,transparent 1.5px) 0 0/18px 18px;
+ mask-image:radial-gradient(ellipse 54% 90% at 50% 33%,transparent 54%,#000 130%)
+}
+.welcome{padding:12px 18px 20px;position:relative}
+.mascot{
+ display:flex;position:relative;align-items:center;justify-content:center;isolation:isolate;
+ margin:0 auto clamp(5px,1.6vh,20px);padding:0;aspect-ratio:12/7;
+ width:min(100%,clamp(252px,42dvh,460px));touch-action:manipulation
+}
+.mascot:before{
+ content:"";position:absolute;z-index:-1;bottom:1%;width:34%;height:8%;
+ background:radial-gradient(ellipse,#ae532f50,transparent 68%);filter:blur(3px);
+ animation:shadow 2.86s ease-in-out infinite
+}
+.mascot canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .24s}
+.mascot canvas[data-ready]{opacity:1}
+.mascot>svg{width:74%;animation:float 3.2s ease-in-out infinite;filter:drop-shadow(0 9px 5px #ac4b1120)}
+.mascot canvas[data-ready]+svg{display:none}
+.mascot i{position:absolute;pointer-events:none;width:8px;height:8px;border-radius:40% 60% 20% 50%;background:#ffa619;opacity:0}
+.mascot i:nth-child(odd){background:#fe662f}
+.welcome h1{font-size:clamp(37px,3.95vw,65px);font-weight:770;letter-spacing:-.061em;animation:arrive .55s .04s ease-out both}
+.welcome em{font-family:Fraunces,Georgia,serif;font-weight:530;color:#ee501d;letter-spacing:-.059em;position:relative}
+.welcome p{font-size:clamp(14px,1.16vw,18px);margin:12px auto clamp(20px,3.9vh,40px);animation:arrive .55s .09s both}
+.suggest{width:min(96%,650px);gap:14px;perspective:950px}
+.suggest button{
+ --hue:13;--glow:48%;--dark:33%;gap:15px;position:relative;
+ padding:clamp(13px,1.95vh,21px) 17px;border:1px solid hsl(var(--hue) 64% 85%);
+ background:radial-gradient(ellipse at var(--shine,28%) 0%,#fff9,transparent 79%),linear-gradient(112deg,hsl(var(--hue) 93% 90%),hsl(var(--hue) 92% 96%));
+ box-shadow:inset 0 2px 0 #fffc,0 4px 0 hsl(var(--hue) 55% 84%/.54),0 8px 14px -9px hsl(var(--hue) 60% 45%/.22);
+ border-radius:20px;font-size:16px;letter-spacing:-.025em;font-weight:740;
+ transform-style:preserve-3d;transition:transform .19s ease-out,box-shadow .24s,border-color .24s;
+ animation:enterCard .52s var(--delay,.1s) var(--lift) backwards
+}
+.suggest button:nth-child(2){--hue:96;--delay:.16s;--dark:26%}
+.suggest button:nth-child(3){--hue:40;--delay:.22s}
+.suggest button:nth-child(4){--hue:326;--delay:.28s}
+.suggest button>span{
+ background:linear-gradient(140deg,#fff,#ffffff75)!important;
+ box-shadow:inset 0 -2px 3px #fff9,0 6px 12px -5px hsl(var(--hue) 56% 35%/.28);
+ border:1px solid #fffe;border-radius:17px;
+ width:53px;height:53px;font-size:32px;transform:translateZ(15px) rotate(-5deg);
+ transition:transform .3s var(--lift)
+}
+.suggest button>div{transform:translateZ(12px)}
+.suggest small{color:hsl(var(--hue) 19% 34%);font-size:13.5px;font-weight:470;letter-spacing:0;margin-top:3px}
+.suggest button>svg{width:19px;height:19px;color:hsl(var(--hue) 39% var(--dark));transform:translateZ(9px)}
+@media(hover:hover) and (pointer:fine){
+ .suggest button:hover:not(:disabled){
+   transform:translateY(-5px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+   color:var(--ink);border-color:hsl(var(--hue) 77% 72%);
+   box-shadow:inset 0 2px 0 #fff,0 4px 0 hsl(var(--hue) 61% 82%),0 15px 23px -9px hsl(var(--hue) 52% 36%/.24)
+ }
+ .suggest button:hover>span{transform:translateZ(30px) rotate(7deg) scale(1.09)}
+ .suggest button:hover>svg{transform:translate3d(3px,-3px,18px)}
+ .place:hover{border-color:#ffd5b7;box-shadow:0 10px 20px #6e3d1309}
+}
+.suggest button:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 1px 0 #0001}
+.resume{margin-top:16px}.ideas{margin-bottom:5px;font-size:13px}
+.compose{max-width:850px;padding:10px 7% 18px}
+.compose form,.scroll form{border-color:#f0d8c6;box-shadow:0 5px 6px -4px #83462309,0 10px 29px #7f3f110d,0 0 0 5px #fff4e888}
+.compose form:focus-within,.scroll form:focus-within{border-color:#fc8146;box-shadow:0 8px 32px #ff6e221c,0 0 0 5px #ffebdd}
+.compose form:focus-within>svg{animation:twinkle .55s var(--lift)}
+.send,.primary{background:linear-gradient(135deg,#ff7435,#e43909);box-shadow:inset 0 1px 2px #ffb690,0 5px 10px #e742172b}
+.send:enabled:hover svg{transform:translateY(-3px)}
+.send:enabled,.primary:hover{transform:translateY(-2px)}
+aside{background:linear-gradient(165deg,#fff 56%,#fffaf6)}
+.bagtitle>svg{color:var(--accent)}
+.pill{animation:pop .4s var(--lift)}
+.empty{position:relative}
+.empty>svg:first-child{width:clamp(112px,17vh,156px);height:auto;overflow:visible}
+.empty>svg>g{transform-origin:center;animation:sway 5s ease-in-out infinite}
+.empty>svg>path{animation:twinkle 3.2s ease-in-out infinite;transform-origin:center}
+.empty .link{padding:11px 17px;background:#fff2e9;border-radius:14px;margin-top:16px}
+.empty .link:hover svg,.link:hover svg{transform:translateX(3px)}
+.prefs{background:linear-gradient(130deg,#fff6ee,#fffbf6);border:1px solid #f6e7db;padding:14px 18px 20px;font-weight:500}
+.prefs .row:not(:first-child)>svg{color:#a8643a}
+.flying{pointer-events:none;position:fixed;z-index:10;background:#fa602a;color:white;font-weight:750;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 18px #ce3a1440}
+.overlay{backdrop-filter:blur(5px);animation:fade .2s ease-out}
+.settings,.lines,.toast,article:last-child,.choice{animation:fade .32s ease-out}
+.place{animation:arrive .34s ease-out backwards}
+.place:nth-of-type(2){animation-delay:60ms}.place:nth-of-type(3){animation-delay:120ms}
+.settings{animation:arrive .31s var(--lift)}
+.choice:hover{background:#fff0e5}
+.choice:hover svg{transform:rotate(90deg)}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{0%{transform:scale(.6)}65%{transform:scale(1.2)}}
+@keyframes arrive{from{opacity:0;transform:translateY(9px)}}
+@keyframes enterCard{from{opacity:0;transform:translateY(14px) rotateX(-9deg)}}
+@keyframes float{50%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes sway{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes twinkle{50%{transform:rotate(7deg) scale(1.14)}}
+@keyframes shadow{50%{opacity:.58;transform:scale(.84)}}
+@keyframes drawer{from{transform:translateX(100%)}}
+@media(max-width:1150px){
+ .suggest button{padding:13px 12px;gap:10px;font-size:15px}
+ .suggest button>span{width:44px;height:44px;font-size:26px;border-radius:14px}
+ .suggest small{font-size:12.5px}
+ .suggest button>svg{display:none}
+}
+@media(min-width:801px) and (max-width:930px){
+ .welcome{padding:12px 6px}.suggest{gap:11px}.suggest button{font-size:14px;padding:11px 9px;gap:8px}
+ .suggest button>span{width:36px;height:36px;font-size:23px}
+ .welcome h1{font-size:34px}
+ .welcome p{font-size:14px}
+}
+@media(max-height:790px) and (min-width:801px){
+ main{padding:14px 0}.welcome{padding-block:7px 14px}
+ .mascot{width:clamp(176px,37vh,290px);margin-bottom:5px}
+ .welcome h1{font-size:clamp(34px,3.55vw,51px)}
+ .welcome p{margin:7px 0 18px}
+ .suggest button{padding-block:11px}
+ .suggest button>span{max-width:44px;height:44px;font-size:26px}
+ .compose{padding-bottom:12px}
+}
+@media(max-width:800px){
+ main{padding:0}.workspace,aside.show{border-radius:0}
+ aside.show{animation:drawer .35s cubic-bezier(.2,.8,.15,1)}
+ .welcome{padding:12px 14px 20px}
+ .welcome h1{font-size:clamp(27px,7.85vw,46px);letter-spacing:-.06em}
+ .welcome p{font-size:14px;margin:10px auto 22px}
+ .mascot{width:min(78vw,35dvh,340px);margin-bottom:10px}
+ .suggest{max-width:540px;width:100%;gap:12px}
+ .suggest button{padding:13px;gap:10px;font-size:15px}
+ .suggest button>svg{display:block;position:absolute;right:13px;top:14px;width:16px}
+ .suggest button>span{width:42px;height:42px;font-size:25px}
+ .compose{padding:9px 16px max(12px,env(safe-area-inset-bottom))}
+ .compose small{margin-top:10px}
+ .mobile,.account button{min-height:39px}
+ .mobile svg{width:19px}.account .avatar{min-height:34px}
+ .toast{bottom:14%}
+ .step button{padding:13px}
+}
+@media(max-width:800px) and (max-height:755px){
+ .welcome{padding-block:10px 15px}.mascot{width:min(31dvh,246px);margin-bottom:4px}
+ .welcome p{margin:7px auto 14px}.suggest button{gap:6px;padding:9px 12px}
+ .suggest button>span{height:34px;width:34px;font-size:22px}
+}
+@media(max-width:370px){
+ nav{gap:3px}nav button{font-size:12px;gap:4px;white-space:nowrap}
+ .welcome{padding-block:4px 10px}.mascot{width:min(61vw,27dvh)}
+ .compose form input{font-size:16px}.compose form input::placeholder{font-size:13px}
+ .account button>svg:first-child:not(:only-child){display:block}
+ .account button[aria-label="Open cart"] svg{display:block}
+ .account button:first-child>svg:first-child{display:none}
+ .suggest button{font-size:13px;padding:10px 8px}.suggest small{font-size:11px}
+ .welcome{padding-inline:11px}.welcome p{font-size:13px}
+ .brand{font-size:18px}.brand svg{margin-right:1px}
+ header{padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .suggest button:hover,.suggest button:hover>span,.suggest button:hover>svg,.send:enabled,button:active{transform:none!important}
+}
