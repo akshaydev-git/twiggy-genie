@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from threading import Lock
 import time
 from typing import Literal
 from fastapi import Header, HTTPException
@@ -81,9 +82,14 @@ class Signup(Login):
     profile: Profile
 
 
+# Each scrypt operation allocates about 128 MiB. Bound concurrent memory on small hosts.
+password_lock=Lock()
+
+
 def password_hash(password, salt):
-    return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**17,
-                          r=8, p=1, maxmem=256*1024*1024).hex()
+    with password_lock:
+        return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**17,
+                              r=8, p=1, maxmem=256*1024*1024).hex()
 
 
 def digest(token):

@@ -5,11 +5,16 @@ from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, 
 load_dotenv()
 
 
+def public_hosts():
+    return {os.environ[key].strip().lower() for key in ("PUBLIC_HOST","RENDER_EXTERNAL_HOSTNAME")
+            if os.getenv(key,"").strip()}
+
+
 def database_url():
     url=os.getenv("DATABASE_URL","sqlite:///twiggy.db")
     if url.startswith(("postgres://","postgresql://")):
         url="postgresql+psycopg://"+url.split("://",1)[1]
-    if os.getenv("PUBLIC_HOST") and not url.startswith("postgresql+psycopg://"):
+    if (public_hosts() or os.getenv("RENDER")=="true") and not url.startswith("postgresql+psycopg://"):
         raise RuntimeError("Public deployments require a persistent PostgreSQL DATABASE_URL")
     return url
 

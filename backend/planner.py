@@ -4,6 +4,8 @@ import os
 import re
 import httpx
 from .identity import normalize
+from .db import public_hosts
+from .limits import model_limit
 
 
 class ProviderLimit(Exception):
@@ -84,6 +86,8 @@ def stricter(previous, current):
 
 
 async def model_step(messages,tools):
+    if public_hosts() and not model_limit.allow():
+        raise ProviderLimit()
     url=os.environ["MODEL_BASE_URL"].rstrip("/")+"/chat/completions"
     parsed=httpx.URL(url)
     if (not parsed.host or parsed.userinfo or parsed.query or parsed.fragment or

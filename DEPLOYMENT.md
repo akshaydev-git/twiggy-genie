@@ -4,7 +4,33 @@ The local app and the Groq API path have been exercised. This repository
 does not represent a verified public deployment. Docker and managed
 PostgreSQL still require a host-side test.
 
-## Single-service deployment
+## Render Free with Neon Free
+
+The [Render Blueprint](render.yaml) selects a free Docker web service in
+Singapore. It does not create a Render database. Keep both accounts on free
+plans and check workspace billing before creation. Render may bill for
+overages if a payment method is present. Check [Render's free service
+limitations](https://render.com/docs/free) and [Neon's plan limits](https://neon.com/pricing).
+Allow for startup time after inactivity when demonstrating MCP.
+
+1. Create a dedicated Neon Free project near the web service region. Use
+   its PostgreSQL connection URI with TLS parameters intact. Keep the
+   local SQLite database separate. The new database starts with the
+   public catalogue and no local users or orders.
+2. In Render, create a Blueprint from the main branch. Review that only
+   one free web service is listed. Provide DATABASE_URL and MODEL_API_KEY
+   through the secret fields. Never put these in render.yaml or Git.
+   MODEL_NAME defaults to openai/gpt-oss-120b on Groq.
+3. Render provides RENDER_EXTERNAL_HOSTNAME. The app uses that value
+   to allow its MCP hostname and require PostgreSQL. For an additional
+   custom domain set PUBLIC_HOST. The service limits authentication and
+   guest creation to 30 requests per minute combined and model requests
+   to 10 per minute across the single worker. These in-memory limits
+   reset on restart. Provider quotas still apply.
+4. New commits do not automatically rebuild the app. Deploy manually
+   after checking tests and remaining build minutes. Run the checks below.
+
+## Other Docker hosts
 
 1. Connect the repository to a Docker-capable host. Use the root Dockerfile,
    a single replica and a single process. The build downloads the pinned

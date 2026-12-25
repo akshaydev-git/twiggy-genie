@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from .db import engine
+from .limits import limit_auth
 from .identity import (Login, Signup, Profile, register, issue, digest, password_hash,
                        users, sessions, principal, profile_for)
 from .search import search, Filters
@@ -18,12 +19,12 @@ router = APIRouter(prefix="/api")
 User = Annotated[str,Depends(principal)]
 
 
-@router.post("/eval/token")
+@router.post("/eval/token",dependencies=[Depends(limit_auth)])
 def evaluation(body: Profile):
     return register(body)
 
 
-@router.post("/auth/signup")
+@router.post("/auth/signup",dependencies=[Depends(limit_auth)])
 def signup(body: Signup):
     try:
         return register(body.profile,body)
@@ -31,7 +32,7 @@ def signup(body: Signup):
         raise HTTPException(409,"EMAIL_IN_USE")
 
 
-@router.post("/auth/login")
+@router.post("/auth/login",dependencies=[Depends(limit_auth)])
 def login(body: Login):
     with engine.begin() as conn:
         row = conn.execute(select(users).where(users.c.email==body.email)).first()

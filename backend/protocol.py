@@ -1,5 +1,4 @@
 """Stateless Streamable HTTP endpoint. The caller never supplies an account ID."""
-import os
 from contextvars import ContextVar
 from typing import Annotated, Literal
 from pydantic import Field
@@ -10,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from . import api, responses
+from .db import public_hosts
 from .identity import authenticate, profile_for, Diet
 from .search import search, Filters
 from .commerce import Edit, Rules, transact
@@ -20,8 +20,7 @@ Positive = Annotated[int, Field(ge=1)]
 Limit = Annotated[int, Field(ge=1,le=50)]
 Identifier = Annotated[str, Field(min_length=1,max_length=128)]
 hosts = ["127.0.0.1:*","localhost:*","[::1]:*","127.0.0.1","localhost"]
-if os.getenv("PUBLIC_HOST"):
-    hosts.append(os.environ["PUBLIC_HOST"])
+hosts.extend(sorted(public_hosts()))
 server = FastMCP("Twiggy",stateless_http=True,json_response=True,
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True,
         allowed_hosts=hosts,allowed_origins=["http://localhost:*","http://127.0.0.1:*"]+
