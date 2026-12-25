@@ -13,7 +13,7 @@ from . import api
 from .db import metadata
 from .identity import Strict, profile_for
 from .client import connect
-from .planner import model_plan, interpret, summary, explain, stricter
+from .planner import model_plan, interpret, summary, explain, stricter, ProviderLimit
 
 chats=Table("chats",metadata,Column("owner",ForeignKey("users.id"),primary_key=True),
             Column("state",JSON,nullable=False))
@@ -235,6 +235,10 @@ async def turn(uid,authorization,message,queue,observed):
                     reply=await model_plan(message,history,profile,schemas,call,state,discover=discover)
                 else:
                     reply=await local(text,state,profile,call)
+        except ProviderLimit:
+            state.pop("pending",None)
+            reply="The AI request limit was reached. Check your cart, then use Explore or try again later."
+            await queue.put(("error",{"message":reply}))
         except Exception:
             reply="I couldn't complete that request. Check your cart and orders before retrying."
             state.pop("pending",None)

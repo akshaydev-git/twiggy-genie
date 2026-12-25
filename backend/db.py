@@ -3,7 +3,18 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, MetaData, Table, Column, Integer, String, Boolean, Float, JSON, ForeignKey
 
 load_dotenv()
-engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///twiggy.db"))
+
+
+def database_url():
+    url=os.getenv("DATABASE_URL","sqlite:///twiggy.db")
+    if url.startswith(("postgres://","postgresql://")):
+        url="postgresql+psycopg://"+url.split("://",1)[1]
+    if os.getenv("PUBLIC_HOST") and not url.startswith("postgresql+psycopg://"):
+        raise RuntimeError("Public deployments require a persistent PostgreSQL DATABASE_URL")
+    return url
+
+
+engine = create_engine(database_url(),pool_pre_ping=True)
 metadata = MetaData()
 
 

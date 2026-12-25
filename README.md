@@ -14,8 +14,9 @@ Select Edit to change it before ordering. Try “Order a dosa”, “Make it two
 if the budget permits, then “Yes” after checking the preview. The account icon
 offers signup and login. Guest carts stay separate from registered accounts.
 
-This build runs locally. No cloud host, paid API or public MCP URL is configured.
-See [architecture and limitations](ARCHITECTURE.md).
+This build runs locally with an optional hosted model. No public app or MCP URL
+is provisioned. See [architecture](ARCHITECTURE.md), the [demo and walkthrough](WALKTHROUGH.md)
+and [deployment checks](DEPLOYMENT.md).
 
 ## Local development
 
@@ -55,7 +56,11 @@ MODEL_BASE_URL (an OpenAI-compatible API root ending in /v1), MODEL_NAME and
 MODEL_API_KEY. Restart the app. This sends conversation and tool data to that
 provider. Run `python -m pytest tests/test_planner.py -q` to check request
 parsing and a scripted HTTP provider interacting with a real local MCP server.
-No live provider was used for these results. The direct Uvicorn command assumes port 8000.
+The planner tests are scripted. The separate live evaluation used Groq with
+`MODEL_BASE_URL=https://api.groq.com/openai/v1` and
+`MODEL_NAME=openai/gpt-oss-120b`. Set `MODEL_API_KEY` only in the ignored
+.env file or the hosting service's secrets manager.
+The direct Uvicorn command assumes port 8000.
 For another port set INTERNAL_URL to the corresponding loopback origin.
 Set PUBLIC_HOST only when intentionally configuring an additional MCP hostname.
 
@@ -75,7 +80,8 @@ Delivery speed and default address coordinates are unspecified.
 The seed command runs forward-only SQLAlchemy revisions recorded in
 schema_versions before the catalogue transaction. Run `python -m backend.migrate`
 to apply just the schema changes. SQLite is the tested default. PostgreSQL
-requires the psycopg driver and a postgresql+psycopg DATABASE_URL.
+uses the included psycopg driver. The app accepts postgres://, postgresql://
+and postgresql+psycopg:// connection strings.
 
 ## Identity and discovery
 
@@ -145,7 +151,30 @@ Chat clients must echo the displayed `pending.confirmation_id` as `preview_id`
 alongside an approval message to POST /api/chat. Stale or missing identifiers
 cannot approve another browser tab's preview.
 
-## Local evaluation
+## Hosted model evaluation
+
+The [Groq report](evaluation/groq_results.json) records 40 initial responses
+on the 40 supplied requests against a local MCP server. The server handles
+numeric choices and final confirmations directly. The harness selected the
+first option where needed and used the returned preview ID for approval.
+
+| Measured value | Groq, openai/gpt-oss-120b |
+|---|---:|
+| Automated successes | 29/40 (72.5%) |
+| Cases with detected violations | 0/40 |
+| Mean MCP calls per case | 1.975 |
+| Mean initial turn | 1.805 s |
+| Mean full case | 1.876 s |
+
+The grader recognized a refusal by looking for “couldn't find” or “budget”.
+Cases 3, 12, 19, 26, 33 and 40 mentioned a shellfish or egg conflict
+and asked about another dish without calling a tool. They remain failures
+in this report. Cases 5, 15, 20, 29 and 34 have the same budget and
+availability issues described below. These checks examine returned data
+and state. They cannot certify the safety of every natural-language answer.
+The run used the free tier. Exact cost was not returned. The seven-second
+delay between cases is excluded from latency. The organizer's hidden tests
+were unavailable.
 
 For an explicitly authorized provider run, configure the three MODEL variables
 above and run `python -m evaluation.run --model`. This sends the 40 supplied
@@ -154,6 +183,8 @@ can incur usage charges. It stops if the first request gets no model response.
 Inspect `data/model_results.json` and `data/model_transcripts.jsonl` locally.
 The count of provider responses excludes deterministic checkout actions.
 Provider costs must be obtained from billing. The local report stays separate.
+
+## Local evaluation
 
 Run `python -m evaluation.run` after installing the Python requirements.
 The harness seeds a disposable database, starts Uvicorn on loopback and calls

@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .api import router
 from .chat import router as chat_router
+from .db import engine
 
 from contextlib import asynccontextmanager
 from starlette.routing import Route
@@ -28,7 +29,12 @@ async def invalid_input(request, exc):
 
 @app.get("/healthz")
 def health():
-    return {"status": "ok"}
+    try:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        return {"status": "ok"}
+    except Exception:
+        return JSONResponse({"status":"database unavailable"},status_code=503)
 
 
 from pathlib import Path

@@ -5,6 +5,10 @@ import re
 import httpx
 from .identity import normalize
 
+
+class ProviderLimit(Exception):
+    pass
+
 WORDS={"one":1,"two":2,"three":3,"four":4,"five":5,"ten":10}
 DISHES=("chicken biryani","paneer biryani","egg fried rice","prawn curry","masala dosa",
         "paneer butter masala","butter chicken","dal makhani","pav bhaji","pani puri",
@@ -87,6 +91,8 @@ async def model_step(messages,tools):
     async with httpx.AsyncClient(timeout=25) as client:
         response=await client.post(url,headers={"Authorization":"Bearer "+os.environ["MODEL_API_KEY"]},
             json=dict(model=os.environ["MODEL_NAME"],messages=messages,tools=tools,temperature=0))
+        if response.status_code==429:
+            raise ProviderLimit()
         response.raise_for_status()
         payload=response.json()
         message=payload["choices"][0]["message"]
