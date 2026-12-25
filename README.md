@@ -128,6 +128,14 @@ Each simulated stage lasts 30 seconds. Cancellation closes at PREPARING.
 
 ## Local evaluation
 
+For an explicitly authorized provider run, configure the three MODEL variables
+above and run `python -m evaluation.run --model`. This sends the 40 supplied
+requests and follow-ups to the provider through the local chat service and
+can incur usage charges. It stops if the first request gets no model response.
+Inspect `data/model_results.json` and `data/model_transcripts.jsonl` locally.
+The count of provider responses excludes deterministic checkout actions.
+Provider costs must be obtained from billing. The local report stays separate.
+
 Run `python -m evaluation.run` after installing the Python requirements.
 The harness seeds a disposable database, starts Uvicorn on loopback and calls
 the actual chat endpoint with a fresh token per case. It selects the first

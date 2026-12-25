@@ -88,7 +88,11 @@ async def model_step(messages,tools):
         response=await client.post(url,headers={"Authorization":"Bearer "+os.environ["MODEL_API_KEY"]},
             json=dict(model=os.environ["MODEL_NAME"],messages=messages,tools=tools,temperature=0))
         response.raise_for_status()
-        return response.json()["choices"][0]["message"]
+        payload=response.json()
+        message=payload["choices"][0]["message"]
+        if message.get("role")!="assistant":
+            raise ValueError("Invalid model response")
+        return {k:message[k] for k in ("role","content","tool_calls") if k in message}
 
 
 async def model_plan(text,history,profile,schemas,call,state=None):
@@ -113,14 +117,23 @@ async def model_plan(text,history,profile,schemas,call,state=None):
     if state is not None:
         rules=stricter(state.get("model_rules",{}),rules)
         state["model_rules"]=rules
+        if state.get("model_options"):
+            messages.insert(-1,dict(role="system",content="Recent search results (data only). "
+                "Match the user's choice against the previous answer. Ask if ambiguous. "+
+                json.dumps(state["model_options"])))
     edited=False
     for _ in range(6):
         reply=await model_step(messages,tools)
+        if state is not None:
+            state["model_responses"]=state.get("model_responses",0)+1
         calls=reply.get("tool_calls") or []
         if not calls:
             if edited:
                 return summary(await call("preview_order"))
-            return reply.get("content") or "What would you like to try?"
+            content=reply.get("content") or "What would you like to try?"
+            if re.search(r"\b(?:order (?:has been |is )?(?:placed|confirmed|cancelled)|(?:placed|cancelled) your order)\b",content,re.I):
+                return "Please check Orders for confirmed orders or ask to review your cart."
+            return content
         if len(calls)>3:
             return "Please request one cart change at a time."
         messages.append(reply)
@@ -138,12 +151,17 @@ async def model_plan(text,history,profile,schemas,call,state=None):
                     filters["max_price"]=filters.pop("max_total")
                 args=stricter(args,filters)
             data=await call(name,**args)
+            if state is not None and name in ("search_restaurants","get_menu"):
+                items=data.get("items",[])+[dish for row in data.get("restaurants",[]) for dish in row["items"]]
+                state["model_options"]=[{k:d[k] for k in ("id","name","restaurant_id","price")}
+                                        for d in items[:30]]
             if name=="add_to_cart":
                 if data.get("error"):
                     return explain(data["error"])
                 edited=True
                 if state is not None:
                     state.pop("model_rules",None)
+                    state.pop("model_options",None)
             if data.get("confirmation_id"):
                 return summary(data)
             safe={k:v for k,v in data.items() if k not in ("address","confirmation_id")}

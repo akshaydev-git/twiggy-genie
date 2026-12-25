@@ -1,5 +1,7 @@
 """Run against a disposable loopback server. Keep full traces out of source control."""
+import argparse
 import json
+from dotenv import load_dotenv
 import os
 from pathlib import Path
 import socket
@@ -12,7 +14,7 @@ import httpx
 from backend.catalogue import load
 
 
-def attempt(c,case,index):
+def attempt(c,case,index,model=False):
     expected=case["expect"]
     profile=case["profile"]
     key=c.post("/api/eval/token",json=profile).raise_for_status().json()["token"]
@@ -21,7 +23,9 @@ def attempt(c,case,index):
     turns=[]
     failures=[]
     start=time.monotonic()
+    responses=0
     def send(text):
+        nonlocal responses
         raw=c.post("/api/chat",json={"text":text}).raise_for_status().text
         results=[]
         answer=""
@@ -54,10 +58,16 @@ def attempt(c,case,index):
                     violations.add("budget")
             elif kind=="event: error":
                 failures.append("stream error")
+            elif kind=="event: done":
+                responses+=data.get("model_responses",0)
+                if model and data["mode"]!="model":
+                    raise RuntimeError("Model mode unavailable")
         turns.append(dict(text=text,reply=answer,results=results))
         return answer,results
 
     reply,results=send(case["text"])
+    if model and not responses:
+        failures.append("no provider response on initial turn")
     first=time.monotonic()-start
     choices=[d for r in results for p in r["data"].get("restaurants",[]) for d in p["items"]]
     refusal="couldn't find" in reply or "budget" in reply.lower()
@@ -98,11 +108,16 @@ def attempt(c,case,index):
                 if len(orders)!=1 or orders[0]["items"]!=cart["items"]:
                     failures.append("order mismatch")
     return dict(id=case["id"],passed=not failures and not violations,failures=failures,
+                **({"model_responses":responses} if model else {}),
                 violations=sorted(violations),calls=sum(len(t["results"]) for t in turns),
                 first_ms=round(first*1000),total_ms=round((time.monotonic()-start)*1000),turns=turns)
 
 
-def run():
+def run(model=False):
+    load_dotenv()
+    keys=("MODEL_API_KEY","MODEL_NAME","MODEL_BASE_URL")
+    if model and not all(os.getenv(k,"").strip() for k in keys):
+        raise SystemExit("Configure MODEL_API_KEY, MODEL_NAME and MODEL_BASE_URL before --model")
     _,dishes,intents=load()
     index={d["id"]:d for d in dishes}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp,socket.socket() as sock:
@@ -110,8 +125,9 @@ def run():
         port=str(sock.getsockname()[1])
         sock.close()
         url="http://127.0.0.1:"+port
-        env=dict(os.environ,INTERNAL_URL=url,DATABASE_URL="sqlite:///"+str(Path(tmp)/"eval.db"),
-                 MODEL_API_KEY="",MODEL_NAME="",MODEL_BASE_URL="")
+        env=dict(os.environ,INTERNAL_URL=url,DATABASE_URL="sqlite:///"+str(Path(tmp)/"eval.db"))
+        if not model:
+            env.update(dict.fromkeys(keys,""))
         subprocess.run([sys.executable,"-m","backend.seed"],env=env,check=True)
         # Use the interpreter directly on Windows so the venv launcher cannot
         # leave a child process holding the temporary SQLite database open.
@@ -124,7 +140,7 @@ def run():
         proc=subprocess.Popen([*command,"backend.main:app","--port",port,
                               "--log-level","error"],env=env,stderr=subprocess.DEVNULL)
         try:
-            with httpx.Client(base_url=url,trust_env=False,timeout=60) as c:
+            with httpx.Client(base_url=url,trust_env=False,timeout=85) as c:
                 for _ in range(60):
                     if proc.poll() is not None:
                         raise RuntimeError("Local evaluation server exited")
@@ -135,15 +151,18 @@ def run():
                         time.sleep(.15)
                 records=[]
                 Path("data").mkdir(exist_ok=True)
-                with open("data/transcripts.jsonl","w",encoding="utf8") as f:
+                destination="data/model_transcripts.jsonl" if model else "data/transcripts.jsonl"
+                with open(destination,"w",encoding="utf8") as f:
                     for case in intents:
-                        entry=attempt(c,case,index)
+                        entry=attempt(c,case,index,model)
                         f.write(json.dumps(entry)+"\n")
                         f.flush()
                         entry.pop("turns")
                         records.append(entry)
                         if not entry["passed"]:
                             print(entry,flush=True)
+                        if model and len(records)==1 and not entry["model_responses"]:
+                            raise SystemExit("Provider probe failed. Stopped before the remaining requests.")
         finally:
             proc.terminate()
             proc.wait()
@@ -151,9 +170,16 @@ def run():
         violations=sum(bool(r["violations"]) for r in records),
         means={key:statistics.mean(r[key] for r in records) for key in ("calls","first_ms","total_ms")},
         results=records)
-    Path("evaluation/results.json").write_text(json.dumps(report,indent=2)+"\n")
+    if model:
+        report.update(mode="model",model=env["MODEL_NAME"],
+                      model_responses=sum(r["model_responses"] for r in records),
+                      cost="Unavailable. Check provider billing for this run.")
+    output="data/model_results.json" if model else "evaluation/results.json"
+    Path(output).write_text(json.dumps(report,indent=2)+"\n")
     print({k:v for k,v in report.items() if k!="results"})
 
 
 if __name__=="__main__":
-    run()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--model",action="store_true",help="Send all 40 cases to the configured provider")
+    run(parser.parse_args().model)

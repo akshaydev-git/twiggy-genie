@@ -116,6 +116,7 @@ async def turn(uid,authorization,message,queue,observed):
     async with locks.setdefault(uid,asyncio.Lock()):
         state=read_chat(uid)
         history=state["history"]
+        state["model_responses"]=0
         pending=state.pop("pending",None)
         text=message.lower().strip(" .!")
         if observed!=(pending or {}).get("confirmation_id") and text in APPROVALS:
@@ -157,6 +158,7 @@ async def turn(uid,authorization,message,queue,observed):
                 elif text in ("no","never mind","stop","cancel preview"):
                     state.pop("choices",None)
                     state.pop("model_rules",None)
+                    state.pop("model_options",None)
                     reply="I left your cart unchanged."
                 elif text in ("checkout","check out","preview","review order","preview order","order now"):
                     reply=summary(await call("preview_order"))
@@ -179,7 +181,8 @@ async def turn(uid,authorization,message,queue,observed):
         for chunk in re.findall(r"\S+\s*",reply):
             await queue.put(("text",chunk))
             await asyncio.sleep(0)
-        await queue.put(("done",{"mode":state["mode"],"pending":state.get("pending")}))
+        await queue.put(("done",{"mode":state["mode"],"pending":state.get("pending"),
+                                 "model_responses":state["model_responses"]}))
 
 
 APPROVALS={"yes","confirm","yes please","place order","confirm order","yes, place it"}
