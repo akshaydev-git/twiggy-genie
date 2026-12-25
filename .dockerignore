@@ -2,4 +2,7 @@
 !backend/
 !backend/*.py
 !requirements.txt
+!frontend/
+frontend/node_modules/
+frontend/dist/
 **/__pycache__

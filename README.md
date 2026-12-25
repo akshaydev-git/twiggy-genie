@@ -2,6 +2,21 @@
 
 Simulated food ordering for India AI Open. No real payments or deliveries.
 
+## Try the prepared Windows workspace
+
+Double-click **Start Twiggy.cmd** or run `.venv\Scripts\python.exe start.py`.
+Keep that terminal open and visit [Twiggy Genie](http://127.0.0.1:8765).
+Use port 8765 in the examples below when using this launcher. It checks
+the build, seeds the database and sets the server's internal MCP URL.
+
+The initial guest profile is vegetarian, Bengaluru, INR 500 with no allergies.
+Select Edit to change it before ordering. Try “Order a dosa”, “Make it two”
+if the budget permits, then “Yes” after checking the preview. The account icon
+offers signup and login. Guest carts stay separate from registered accounts.
+
+This build runs locally. No cloud host, paid API or public MCP URL is configured.
+See [architecture and limitations](ARCHITECTURE.md).
+
 ## Local development
 
 Use Python 3.14 from the repository root. Create a virtual environment with
@@ -31,6 +46,17 @@ rows by ID. Run it again safely after restarting the application.
 For a disposable local Docker instance, run `docker build -t twiggy .` followed
 by `docker run --rm -p 127.0.0.1:8000:8000 twiggy`. The resulting image includes
 the dataset. Keep it local.
+
+## Chat configuration
+
+With no keys the local rules engine handles the example prompts and basic
+multi-turn commands. To use a model, copy .env.example to .env and configure
+MODEL_BASE_URL (an OpenAI-compatible API root ending in /v1), MODEL_NAME and
+MODEL_API_KEY. Restart the app. This sends conversation and tool data to that
+provider. The model adapter has a scripted safety test only. No provider calls
+were made for this build. The direct Uvicorn command assumes port 8000.
+For another port set INTERNAL_URL to the corresponding loopback origin.
+Set PUBLIC_HOST only when intentionally configuring an additional MCP hostname.
 
 ## Data and migration plan
 

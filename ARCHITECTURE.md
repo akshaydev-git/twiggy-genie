@@ -1,0 +1,69 @@
+# How Twiggy Genie works
+
+```text
+React UI ─── bearer REST ────────────────┐
+   │                                     │
+   └── POST /api/chat (SSE)              │
+           │                             │
+      planner → approval gate            │
+           │                             │
+      MCP SDK client                     │
+           │                             │
+           v                             v
+external client → /mcp → identity → shared commerce services
+                                         │
+                                SQLAlchemy transactions
+                                         │
+                                  local SQLite
+```
+
+## What is trusted
+
+A session is a random bearer token. The database stores only its digest,
+owner and expiry. Browser guest sessions use the same fresh-user mechanism
+as the evaluation API. Account passwords use salted scrypt. The browser
+stores its token in local storage. Treat that as a local demo choice. For
+production, review browser token storage, session handling, registration
+abuse and traffic limits. Protect remote connections with TLS.
+
+The authenticated account is the only source of ownership. The seed command
+checks the archive digest before reading the JSON files. It projects known
+columns and omits descriptions, including hidden instructions. Tool schemas
+never accept a user ID. Catalogue searches intersect request filters with
+saved constraints. Authoritative cart checks run again at checkout.
+
+## State and transactions
+
+Restaurants own dishes. Users own profiles, sessions, a cart, chat state and
+orders. The migration ledger records applied table groups. The cart stores
+quantities and stricter rules until emptied. Each write locks the account
+by updating its version column to itself within a transaction. SQLite
+serializes writers. Edits recompute totals before commit so a failed swap
+rolls back. The quote binds the account, profile version, cart version,
+prices, delivery details and items. A changed or expired quote cannot place
+an order. A high-value first approval replaces its ID. Final approval saves
+a unique receipt and clears the cart in the same transaction.
+
+Tracking derives stages from elapsed time and persists the highest observed
+stage. Cancellation is terminal. Thirty seconds per stage is accelerated
+demo time, distinct from the route estimate shown on a quote.
+
+## Chat and tool access
+
+Genie initializes an official MCP SDK client using the caller's token.
+The offline parser supports common ordering phrases, choices, quantity
+changes, swaps, preview, tracking and cancellation. It has limited vocabulary.
+The optional provider adapter discovers tool schemas and sends the model
+recent messages, dietary preferences and tool results. Only enable it with a
+provider appropriate for that data. Model requests are bounded and never
+receive placement or cancellation tools. An exact approval reply and the
+stored pending ID are required to place an order through chat. Other MCP
+clients are responsible for obtaining human approval before redeeming a
+preview. Possession of the account token and confirmation ID cannot prove
+that another client's human actually clicked yes.
+
+Use a single application worker for the in-process chat locks. An external
+deployment would require shared coordination for multiple workers, verified
+PostgreSQL migrations, HTTPS and remote SDK checks. None is provisioned by
+local setup. Full chat history is capped at 40 stored messages per account.
+Order progress is polled every five seconds while active.
