@@ -13,10 +13,16 @@ python -m pip install -r requirements.txt
 python -m backend.catalogue
 python -m backend.seed
 python -m pytest
+cd frontend
+npm install
+npm run build
+cd ..
 python -m uvicorn backend.main:app --port 8000
 ```
 
-Check [health](http://127.0.0.1:8000/healthz). The catalogue command downloads the
+Open [Twiggy Genie](http://127.0.0.1:8000) or check [health](http://127.0.0.1:8000/healthz).
+The frontend build uses Node.js 24 and npm, or pnpm with the included lock file.
+The catalogue command downloads the
 official v1 archive once and verifies its SHA-256 on each run. For offline use,
 place the original archive at `data/v1.zip`. The dataset stays out of Git.
 The seed command creates the catalogue tables in `twiggy.db` and refreshes

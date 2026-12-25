@@ -29,3 +29,16 @@ async def invalid_input(request, exc):
 @app.get("/healthz")
 def health():
     return {"status": "ok"}
+
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+web = Path(__file__).resolve().parent.parent / "frontend"
+app.mount("/assets",StaticFiles(directory=web/"dist",check_dir=False),name="assets")
+
+
+@app.get("/",include_in_schema=False)
+def home():
+    return FileResponse(web/"index.html")
