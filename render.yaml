@@ -3,7 +3,7 @@ services:
     name: twiggy-genie
     runtime: docker
     plan: free
-    region: singapore
+    region: virginia
     branch: main
     autoDeployTrigger: "off"
     healthCheckPath: /healthz

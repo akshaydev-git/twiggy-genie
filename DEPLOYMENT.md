@@ -7,7 +7,7 @@ PostgreSQL still require a host-side test.
 ## Render Free with Neon Free
 
 The [Render Blueprint](render.yaml) selects a free Docker web service in
-Singapore. It does not create a Render database. Keep both accounts on free
+Virginia, near the Neon database in AWS us-east-1. It does not create a Render database. Keep both accounts on free
 plans and check workspace billing before creation. Render may bill for
 overages if a payment method is present. Check [Render's free service
 limitations](https://render.com/docs/free) and [Neon's plan limits](https://neon.com/pricing).
