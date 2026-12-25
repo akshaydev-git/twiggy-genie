@@ -1,8 +1,22 @@
 # Deployment checklist
 
-The local app and the Groq API path have been exercised. This repository
-does not represent a verified public deployment. Docker and managed
-PostgreSQL still require a host-side test.
+## Public deployment
+
+[Twiggy Genie](https://twiggy-genie-fdwp.onrender.com/) is deployed from
+commit `d819163` on Render Free with Neon Free PostgreSQL. Check
+[health](https://twiggy-genie-fdwp.onrender.com/healthz) before a demo.
+
+The public verification used synthetic accounts. Groq returned three
+menu choices, the app streamed an order status, and a second account
+could not read the order. The standalone MCP client discovered all eight
+tools, placed a simulated INR 2,058 order with two separate approvals,
+tracked it and cancelled it. The service rejected unauthenticated MCP access.
+After a restart, a fresh login retrieved the saved profile and the same
+INR 343 order with its original items and total.
+
+An initial external client call timed out and one login attempt during
+restart received a temporary 502. Wait for health to recover and review
+cart and order state before retrying any write.
 
 ## Render Free with Neon Free
 

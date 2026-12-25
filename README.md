@@ -2,6 +2,23 @@
 
 Simulated food ordering for India AI Open. No real payments or deliveries.
 
+## Live demo
+
+Open [Twiggy Genie](https://twiggy-genie-fdwp.onrender.com/) or check
+[service health](https://twiggy-genie-fdwp.onrender.com/healthz). Allow about
+a minute for the free Render instance to wake up after inactivity.
+The public service uses Neon PostgreSQL. Guest sessions start automatically.
+Use fictional delivery details and test preferences. Chat requests can be
+processed by Groq and are subject to free-tier quotas.
+
+The Streamable HTTP endpoint is `https://twiggy-genie-fdwp.onrender.com/mcp`.
+Obtain a fresh bearer token from `POST /api/eval/token` on the same host.
+Run the independent client from the repository with dependencies installed.
+
+```sh
+python scripts/mcp_demo.py --base https://twiggy-genie-fdwp.onrender.com --high-value
+```
+
 ## Try the prepared Windows workspace
 
 Double-click **Start Twiggy.cmd** or run `.venv\Scripts\python.exe start.py`.
@@ -14,8 +31,8 @@ Select Edit to change it before ordering. Try “Order a dosa”, “Make it two
 if the budget permits, then “Yes” after checking the preview. The account icon
 offers signup and login. Guest carts stay separate from registered accounts.
 
-This build runs locally with an optional hosted model. No public app or MCP URL
-is provisioned. See [architecture](ARCHITECTURE.md), the [demo and walkthrough](WALKTHROUGH.md)
+Local development uses a separate database by default.
+See [architecture](ARCHITECTURE.md), the [demo and walkthrough](WALKTHROUGH.md)
 and [deployment checks](DEPLOYMENT.md).
 
 ## Local development

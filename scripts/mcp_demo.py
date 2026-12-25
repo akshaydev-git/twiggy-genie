@@ -15,7 +15,8 @@ async def demo(base, high_value=False, approve=input):
     if origin.scheme!="https" and not (origin.scheme=="http" and origin.host in ("localhost","127.0.0.1","::1")):
         raise ValueError("Remote endpoints must use HTTPS")
     profile=dict(city="Bengaluru",diet="veg",allergens=["peanuts"],budget=5000 if high_value else 500)
-    async with httpx.AsyncClient(base_url=base,timeout=30,trust_env=False) as client:
+    # Free hosting may need a cold start. Never replay a write on timeout.
+    async with httpx.AsyncClient(base_url=base,timeout=90,trust_env=False) as client:
         login=await client.post("/api/eval/token",json=profile)
         client.headers["Authorization"]="Bearer "+login.raise_for_status().json()["token"]
         async with streamable_http_client(base.rstrip("/")+"/mcp",http_client=client) as (reader,writer,_):

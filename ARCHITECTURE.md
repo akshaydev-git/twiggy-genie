@@ -68,10 +68,11 @@ clients are responsible for obtaining human approval before redeeming a
 preview. Possession of the account token and confirmation ID cannot prove
 that another client's human actually clicked yes.
 
-Use a single application worker for the in-process chat locks. An external
-deployment would require shared coordination for multiple workers, verified
-PostgreSQL migrations, HTTPS and remote SDK checks. None is provisioned by
-local setup. Full chat history is capped at 40 stored messages per account.
+The public demo runs one Docker service on Render in Virginia with pooled
+TLS connections to Neon PostgreSQL. A single application worker coordinates
+chat locks and request limits. Multiple workers would require shared
+coordination. Local setup defaults to SQLite. Full chat history is capped
+at 40 stored messages per account.
 The browser opens an authenticated event stream per active order. The server
 checks ownership before opening, rechecks authentication every five seconds
 and pushes stage changes until delivery or cancellation. Browser polling
