@@ -6,6 +6,7 @@ import {Genie,Bag} from './art'
 import {Mascot,Prompt,flyToCart} from './interactive'
 import './style.css'
 import './motion.css'
+import {Menu,CartItems,DishPreview} from './dishes'
 
 const cities=['Bengaluru','Mumbai','Chennai','Delhi','Pune','Hyderabad']
 const diets={veg:'Vegetarian',jain:'Jain',eggetarian:'Eggetarian',nonveg:'Non-vegetarian'}
@@ -30,6 +31,8 @@ function App(){
  [quote,preview]=state(null),[places,list]=state([]),[q,query]=state(''),[mode,setMode]=state('local'),[now,tick]=state(Date.now())
  const feed=useRef(),box=useRef()
  const [home,setHome]=state(false)
+ const [selection,select]=state(null)
+ const inspect=(items,index,restaurant,fromCart=false)=>{warn('');select({items,index,restaurant,fromCart})}
  const refresh=async()=>{const [c,o]=await Promise.all([api('cart'),api('orders')]);setCart(c);setOrders(o)}
  async function run(fn){
   warn('');wait(true)
@@ -42,7 +45,7 @@ function App(){
  })},[])
  effect(()=>{if(feed.current)feed.current.scrollTop=home||!log.length?0:feed.current.scrollHeight},[log,page,home])
  effect(()=>{
-  const close=e=>{if(e.key==='Escape')show('')}
+  const close=e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))show('')}
   window.addEventListener('keydown',close)
   return()=>window.removeEventListener('keydown',close)
  },[])
@@ -84,7 +87,9 @@ function App(){
  }
  const change=(id,quantity,operation='set',source)=>run(async()=>{
    const c=await api('cart/items',{dish_id:id,quantity,operation,cart_version:cart.cart_version})
-   setCart(c);preview(null);if(source)flyToCart(source)
+   setCart(c);preview(null)
+   if(selection?.fromCart&&quantity===0)select(null)
+   if(source&&!selection)flyToCart(source)
  })
  const explore=(s='')=>run(async()=>{query(s);list(await api('restaurants?limit=20&query='+encodeURIComponent(s)))})
  function navigate(p){go(p);show('');if(p==='Explore')explore()}
@@ -93,8 +98,7 @@ function App(){
  const sidebar=<aside className={modal==='bag'?'show':''}>
   <div className="bagtitle row"><ShoppingBag/><h2>Your cart</h2><span className="pill" key={count} aria-live="polite">{count}</span><button className="mobile" onClick={()=>show('')} aria-label="Close cart"><X/></button></div>
   {!count?<div className="empty"><Bag/><h3>Your cart is empty</h3><p>Ask Genie for ideas or explore<br/> nearby restaurants.</p><button className="link" onClick={()=>navigate('Explore')}>Explore restaurants <ChevronRight size={16}/></button></div>:
-  <div className="lines"><strong>{cart.restaurant}</strong>{cart.items.map(d=><div className="line" key={d.id}><div>{d.name}<small>₹{d.subtotal??'—'}</small></div>
-   <div className="step"><button aria-label="Decrease quantity" disabled={busy} onClick={()=>change(d.id,d.quantity-1)}><Minus/></button>{d.quantity}<button aria-label="Increase quantity" disabled={busy} onClick={()=>change(d.id,d.quantity+1)}><Plus/></button></div></div>)}
+  <div className="lines"><strong>{cart.restaurant}</strong><CartItems {...{cart,busy,change,inspect}}/>
    {cart.error?<p>{pretty(cart.error)}. Remove an item to continue.</p>:<><div className="row total">Total <b>₹{cart.total}</b></div>
    <small>{cart.eta_minutes} min · {cart.address}, {cart.city}</small>
    {valid&&<p>{quote.high_value?'Above ₹2,000 · Approval '+quote.stage+' of 2. ':''}Preview expires in {Math.ceil(quote.expires_at-now/1000)}s</p>}
@@ -133,12 +137,11 @@ function App(){
  <div className="compose">{!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
  <button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
  <small>{mode==='local'?'Local mode':'Model connected'} · Simulated orders only</small></div></>:
- page==='Explore'?<div className="scroll"><h2>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Search restaurants, cuisines or dishes" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
+ page==='Explore'?<div className="scroll explore"><h2>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
  {!places.length&&!busy&&<p>No matches for your preferences.</p>}
- {places.map(r=><div className="place" key={r.id}><div className="row"><h3>{r.name}</h3>★ {r.rating}</div><small>{r.cuisine}</small>
- {r.items.map(d=><div className="line" key={d.id}><div>{d.name}<small>₹{d.price} · {d.eta_minutes} min · {d.veg_type} · spice {d.spice_level}/5 {d.allergens.length?' · '+d.allergens.map(pretty).join(', '):''}</small></div>
- <button className="choice" disabled={busy} onClick={e=>change(d.id,1,'add',e.currentTarget)}><Plus/>Add</button></div>)}
- {r.items.length===3&&<button className="link" onClick={()=>run(async()=>{const items=await api('restaurants/'+r.id+'/menu?limit=25');list(places.map(p=>p.id===r.id?{...p,items}:p))})}>Full menu <ChevronRight/></button>}</div>)}</div>:
+ {places.map(r=><Menu key={r.id} restaurant={r} {...{cart,busy,change,inspect}}
+  expand={()=>run(async()=>{const items=await api('restaurants/'+r.id+'/menu?limit=25');list(places.map(p=>p.id===r.id?{...p,items,expanded:true}:p))})}/> )}
+ </div>:
  <div className="scroll"><h2>Orders</h2>{!orders.length&&<p>No orders yet. Confirm a cart to start tracking.</p>}
  {orders.map(o=><div className="place" key={o.order_id}><div className="row"><h3>{o.restaurant}</h3>₹{o.total}</div><small>#{o.order_id} · {new Date(o.placed_at*1000).toLocaleString()}</small>
  <p>{o.items.map(d=>d.quantity+' × '+d.name).join(', ')}</p><strong>{pretty(o.status)}</strong>
@@ -146,7 +149,8 @@ function App(){
  {o.can_cancel&&<button className="link" disabled={busy} onClick={()=>run(async()=>{await api('orders/'+o.order_id+'/cancel',{});await refresh()})}>Cancel order</button>}</div>)}</div>}
  </section>{sidebar}</main>
  {modal&&modal!=='bag'&&<Settings {...{profile,modal,show,run,busy}}/>}
- {error&&<button role="alert" className="toast" onClick={()=>warn('')}>{error} <X/></button>}</>
+ {selection&&<DishPreview {...{selection,cart,busy,change,error}} close={()=>{select(null);warn('')}}/>}
+ {error&&!selection&&<button role="alert" className="toast" onClick={()=>warn('')}>{error} <X/></button>}</>
 }
 function Settings({profile,modal,show,run,busy}){
  const [p,edit]=state(profile),[email,mail]=state(''),[password,pass]=state('')
