@@ -1,0 +1,53 @@
+.picker{min-width:0}
+.pick-trigger{width:100%;justify-content:flex-start;text-align:left;min-height:42px;border-radius:13px;gap:10px}
+.pick-trigger svg:last-child{width:16px;height:16px;margin-left:auto}
+.pick-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.field>span,.settings label{font-size:13px;font-weight:650;color:#684e40}
+.field .pick-trigger,.settings input{font-size:15px;font-weight:550;padding:10px 13px;border:1px solid #eadbce;background:#fffcf8;margin:6px 0 0;color:var(--ink);border-radius:12px}
+.field .pick-trigger svg:first-child{color:var(--accent)}
+.field .pick-trigger:hover,.field .pick-trigger[aria-expanded=true],.settings input:focus{border-color:#ff9764;box-shadow:0 0 0 3px #fff1e7;outline:none}
+.picker .pick-list{
+ position:fixed;inset:auto;z-index:20;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ color:var(--ink);padding:7px;margin:0;border-radius:19px;border:1px solid #f1e2d4;
+ background:#fffefa;box-shadow:0 16px 47px -8px #4e270e35,0 2px 6px #4e270e10;
+ animation:openPick .19s ease-out;font-size:14px;text-align:left
+}
+@keyframes openPick{from{opacity:0;transform:translateY(-3px) scale(.975)}}
+.pick-caption{font-weight:750;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:7px 11px 8px;color:#91796a}
+.pick-list [role=option]{padding:8px 10px;cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:660;line-height:1.25;border-radius:12px;transition:background .16s}
+.pick-list [role=option] div{flex:1}
+.pick-list [role=option] small{margin-top:3px;font:450 11.5px DM,sans-serif;color:#766459}
+.pick-list [role=option][aria-selected=true]{background:#ffeddf;color:#be3c11}
+.pick-list [role=option][data-active=true]{background-color:#fff1e4;box-shadow:inset 0 0 0 1px #ffccac}
+.pick-list [role=option] b{font-size:13px}
+.pick-list [role=option]>svg{width:17px;stroke-width:2.6;color:var(--accent)}
+.pick-icon{width:31px;height:31px;border-radius:10px;background:#ffebd9;color:#d95520;display:grid;place-items:center}
+.pick-icon svg{height:17px;width:17px}
+.pick-icon.veg,.pick-icon.Bengaluru,.pick-icon.jain{background:#e6f4db;color:#407a39}
+.pick-icon.Mumbai,.pick-icon.Chennai{color:#387692;background:#ddf3ff}
+.pick-icon.Pune,.pick-icon.eggetarian{background:#fff0cb;color:#af7200}
+.pick-icon.Hyderabad{background:#efe6ff;color:#704a9c}
+.pick-list [data-active=true] .pick-icon svg{transform:scale(1.12) rotate(-7deg)}
+.picker.variant{margin-top:auto;padding-top:4px}
+.variant .pick-trigger{padding:6px 10px;min-height:34px;gap:5px;font-size:12px;font-weight:650;background:#fff7f0;color:#92411e;border:1px solid #f7ddc9;border-radius:10px}
+.variant .pick-trigger b{font-size:11px;color:#865e46;font-weight:520;border-left:1px solid #f4d2bc;padding-left:6px;white-space:nowrap}
+.variant+.dish-footer{margin-top:0;padding-top:2px}
+.location .pick-trigger:hover,.location .pick-trigger[aria-expanded=true]{color:var(--accent)}
+.settings{width:min(94%,440px);border-radius:25px;background:linear-gradient(165deg,#fff2e5,#fff 26%);gap:14px}
+.settings h2{font-size:24px}
+.settings .allergies button{text-transform:capitalize;font-size:13px;padding:8px 12px}
+.settings .allergies button[aria-pressed=true]{border-color:#ffa674}
+.settings .allergies button[aria-pressed=true]:before{content:'✓'}
+@media(max-width:800px){
+ .account .location .pick-trigger{gap:3px}
+ .account .location .pick-trigger svg:last-child{display:block;width:14px}
+ .settings{padding:20px}
+ .variant .pick-trigger{min-height:38px}
+}
+@media(max-width:380px){
+ .variant .pick-trigger{padding-inline:6px;gap:4px}
+ .variant .pick-trigger b{font-size:10px;padding-left:4px}
+ .account .location .pick-trigger svg:first-child{display:none}
+ .account .location .pick-trigger{font-size:11px;gap:2px}
+ .account .location .pick-trigger svg:last-child{width:11px}
+}

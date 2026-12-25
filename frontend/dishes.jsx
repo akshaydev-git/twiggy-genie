@@ -1,12 +1,15 @@
-import React,{useRef,useEffect,useState} from 'react'
+import React,{useRef,useEffect,useState,useMemo} from 'react'
+import {Picker} from './picker'
 import {ChevronLeft,ChevronRight,Clock3,Flame,Maximize2,Minus,Plus,Star,Utensils,X} from 'lucide-react'
 import mains from './food/mains.jpg'
 import bowls from './food/bowls.jpg'
 import plates from './food/plates.jpg'
+import mainsAlt from './food/mains-alt.jpg'
+import bowlsAlt from './food/bowls-alt.jpg'
+import platesAlt from './food/plates-alt.jpg'
 import './dishes.css'
 
-// Row-major cells in each local 4 x 4 photo sheet. Variants retain their own
-// price, availability and dietary data, sharing only the base dish artwork.
+// Each 4 x 4 sheet has a matching second set with different plating.
 const groups=[
  [mains,[
  'Aloo Paratha','Bhel Puri','Butter Chicken','Chettinad Chicken',
@@ -25,13 +28,18 @@ const groups=[
  'Masala Dosa',null,null,'Medu Vada']]
 ]
 const photos=new Map()
-for(const [url,names] of groups)names.forEach((name,i)=>{
- if(name)photos.set(name,{url,x:i%4,y:Math.floor(i/4)})
-})
+groups.forEach(([url,names],sheet)=>names.forEach((name,i)=>{
+ if(name)photos.set(name,{urls:[url,[mainsAlt,bowlsAlt,platesAlt][sheet]],x:i%4,y:Math.floor(i/4)})
+}))
+photos.set('Veg Thali (Coastal)',{urls:[platesAlt],x:1,y:3})
+const base=d=>d.name.replace(/ \((Regular|Large|Combo|Special)\)$/,'')
+const variant=d=>d.name.slice(base(d).length+2,-1)||'Classic'
+// A stable, ID-based photo also works after reloading directly into the cart.
+const shot=d=>Number(d.id.slice(1))%2
 function Photo({dish}){
- const image=photos.get(dish.name.split(' (')[0])
+ const image=photos.get(base(dish))
  if(!image)return <Utensils/>
- return <span className="dish-crop" aria-hidden="true"><img alt="" draggable="false" src={image.url}
+ return <span className="dish-crop" aria-hidden="true"><img key={dish.id} alt="" draggable="false" src={image.urls[shot(dish)]||image.urls[0]}
   style={{left:-100*image.x+'%',top:-100*image.y+'%'}}/></span>
 }
 function Diet({dish}){
@@ -69,21 +77,58 @@ export function CartItems({cart,inspect,...props}){
  </div>)
 }
 
-export function Menu({restaurant:r,inspect,expand,...props}){
+// Keep restaurant ranking. Prefer dishes and images not yet featured in this
+// result set, leaving all matching variants selectable at their original price.
+export function Restaurants({places,...props}){
+ const menus=useMemo(()=>{
+  const seen=new Map()
+  return places.map(r=>{
+   const byName=new Map()
+   for(const item of r.items){
+    const key=base(item)
+    if(!byName.has(key))byName.set(key,[])
+    byName.get(key).push(item)
+   }
+   const options=[...byName.entries()].sort(([a],[b])=>
+      (seen.get(a)?.count||0)-(seen.get(b)?.count||0))
+   const cards=options.map(([name,items],i)=>{
+    const last=seen.get(name)
+    const first=items.find(d=>shot(d)!==last?.shot)||items[0]
+    if(i<3)seen.set(name,{count:(last?.count||0)+1,shot:shot(first)})
+    return {name,items,first}
+   })
+   return {...r,cards}
+  })
+ },[places])
+ return menus.map(r=><Menu key={r.id} restaurant={r} {...props}/>)
+}
+
+function Menu({restaurant:r,inspect,...props}){
+ const [expanded,expand]=useState(false)
+ const [chosen,choose]=useState({})
+ const cards=expanded?r.cards:r.cards.slice(0,3)
+ const visible=cards.map(({name,items,first})=>
+    items.find(d=>d.id===chosen[name])||items.find(d=>props.cart.items.some(i=>i.id===d.id))||first)
  return <div className="restaurant">
   <div className="row restaurant-head"><div><h3>{r.name}</h3><small>{r.cuisine}</small></div>
    <Rating value={r.rating}/>
-   {r.items.length===3&&!r.expanded&&<button className="link" onClick={expand}>Full menu <ChevronRight/></button>}
+   {r.cards.length>3&&<button className="link" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Show less':'Full menu'} <ChevronRight/></button>}
   </div>
-  <div className="dish-grid">{r.items.map((d,index)=>
-   <div className="dish-card" key={d.id}>
-    <button className="dish-photo" aria-label={'View '+d.name} onClick={()=>inspect(r.items,index,r.name)}>
+  <div className="dish-grid">{visible.map((d,index)=>
+   <div className="dish-card" key={base(d)}>
+    <button className="dish-photo" aria-label={'View '+d.name} onClick={()=>inspect(visible,index,r.name)}>
      <Photo dish={d}/><Diet dish={d}/><Maximize2/>
     </button>
     <div className="dish-body">
-     <strong>{d.name}</strong>
+     <strong>{cards[index].items.length>1?base(d):d.name}</strong>
      <Details dish={d}/>
      {d.allergens.length>0&&<small>Contains {allergens(d)}</small>}
+     {cards[index].items.length>1&&<Picker kind="variant" label={base(d)+' options'} value={d.id}
+       disabled={props.busy} onChange={id=>choose({...chosen,[base(d)]:id})}
+       options={cards[index].items.map(item=>({
+        label:variant(item),value:item.id,price:item.price,
+        hint:item.eta_minutes+' min · Spice '+item.spice_level+'/5 · ★ '+item.rating.toFixed(1)
+       }))}/>}
      <div className="dish-footer"><b>₹{d.price}</b><Controls dish={d} {...props}/></div>
     </div>
    </div>)}</div>

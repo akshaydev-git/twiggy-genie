@@ -45,7 +45,7 @@ def travel(profile, place):
     return ceil(3*12742*asin(min(1,sqrt(h))))
 
 
-def search(conn, profile, filters, rid=None):
+def search(conn, profile, filters, rid=None, *, items_per_place=3):
     city = profile["city"]
     if filters.city and filters.city.title()!=city:
         return []
@@ -70,7 +70,7 @@ def search(conn, profile, filters, rid=None):
     for p in places.values():
         if p["items"]:
             p["items"].sort(key=lambda d:(-d["rating"],d["price"],d["id"]))
-            p["items"] = p["items"][:filters.limit if rid else 3]
+            p["items"] = p["items"][:filters.limit if rid else items_per_place]
             results.append(p)
     results.sort(key=lambda p:(-p["rating"],p["id"]))
     return results[:filters.limit]

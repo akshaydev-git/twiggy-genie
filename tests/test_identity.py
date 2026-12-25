@@ -25,6 +25,13 @@ def test_isolation(db):
             assert profile["budget"]==500 and profile["allergens"]==["peanut"]
             places=(await c.get("restaurants?diet=nonveg&max_price=400&max_eta_minutes=55")).json()
             assert places and "description" not in places[0]
+            expanded=(await c.get("explore?limit=20&query=idli")).json()
+            assert expanded and all("description" not in r for r in expanded)
+            for r in expanded:
+                menu=(await c.get(f"restaurants/{r['id']}/menu?limit=25&query=idli")).json()
+                assert menu==r["items"]
+            assert len((await c.get("explore")).json()[0]["items"])>3
+            assert all(len(r["items"])<=3 for r in places)
             for place in places:
                 assert place["is_open"] and place["city"]=="Bengaluru"
                 for dish in place["items"]:

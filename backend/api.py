@@ -79,6 +79,13 @@ def menu(uid: User, rid: str, filters: Annotated[Filters,Query()]):
         return matches[0]["items"] if matches else []
 
 
+@router.get("/explore")
+def explore(uid: User, filters: Annotated[Filters,Query()]):
+    """Return the matching variants together, without a request per restaurant."""
+    with engine.connect() as conn:
+        return search(conn,profile_for(conn,uid),filters,items_per_place=25)
+
+
 @router.get("/cart")
 def cart(uid: User):
     return transact(engine,uid,"view_cart")

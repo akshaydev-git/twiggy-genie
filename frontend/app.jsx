@@ -6,11 +6,11 @@ import {Genie,Bag} from './art'
 import {Mascot,Prompt,flyToCart} from './interactive'
 import './style.css'
 import './motion.css'
-import {Menu,CartItems,DishPreview} from './dishes'
+import {Restaurants,CartItems,DishPreview} from './dishes'
 
-const cities=['Bengaluru','Mumbai','Chennai','Delhi','Pune','Hyderabad']
-const diets={veg:'Vegetarian',jain:'Jain',eggetarian:'Eggetarian',nonveg:'Non-vegetarian'}
-const fresh={city:cities[0],address:'City centre',diet:'veg',budget:500,allergens:[]}
+import {Picker,cityChoices,dietChoices,diets} from './picker'
+const fresh={city:cityChoices[0].value,address:'City centre',diet:'veg',budget:500,allergens:[]}
+const moveCity=(p,city)=>({...p,city,address:'City centre',lat:null,lng:null})
 const examples=[['🌶️','Something spicy','Under ₹300','Find something spicy under ₹300'],['🥗','Keep it light','Fresh & healthy','Show me healthy food'],['🍛','Biryani time','Ready in 30 min','Find biryani within 30 minutes'],['🍨','Something sweet','Desserts under ₹200','Find a dessert under ₹200']]
 const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED']
 const pretty=s=>s?.replaceAll('_',' ').toLowerCase()
@@ -32,6 +32,7 @@ function App(){
  const feed=useRef(),box=useRef()
  const [home,setHome]=state(false)
  const [selection,select]=state(null)
+ const [destination,setDestination]=state(null)
  const inspect=(items,index,restaurant,fromCart=false)=>{warn('');select({items,index,restaurant,fromCart})}
  const refresh=async()=>{const [c,o]=await Promise.all([api('cart'),api('orders')]);setCart(c);setOrders(o)}
  async function run(fn){
@@ -91,7 +92,7 @@ function App(){
    if(selection?.fromCart&&quantity===0)select(null)
    if(source&&!selection)flyToCart(source)
  })
- const explore=(s='')=>run(async()=>{query(s);list(await api('restaurants?limit=20&query='+encodeURIComponent(s)))})
+ const explore=(s='')=>run(async()=>{query(s);list(await api('explore?limit=20&query='+encodeURIComponent(s)))})
  function navigate(p){go(p);show('');if(p==='Explore')explore()}
  const valid=quote&&quote.cart_version===cart.cart_version&&quote.expires_at*1000>now
  const checkout=valid?'Confirm '+(quote.stage===2?'again · ':'')+'₹'+quote.total:'Review order'
@@ -111,7 +112,8 @@ function App(){
  return <><header>
  <button className="brand" onClick={()=>{setHome(true);navigate('Genie')}}><Genie mini/>twiggy<span>Genie</span></button>
  <nav>{[['Genie',Sparkles],['Explore',Compass],['Orders',ReceiptText]].map(([name,Icon])=><button key={name} aria-pressed={page===name} onClick={()=>navigate(name)}><Icon/>{name==='Genie'?'Ask Genie':name}</button>)}</nav>
- <div className="row account"><button onClick={()=>show('Preferences')}><MapPin/>{profile.city}<ChevronDown size={14}/></button>
+ <div className="row account"><Picker label="Delivery city" kind="location" options={cityChoices} value={profile.city}
+ disabled={busy} onChange={city=>{setDestination(city);show('Preferences')}}/>
  <button className="avatar" aria-label="Account" onClick={()=>show('Account')}><UserRound/></button>
  <button className="mobile" onClick={()=>show('bag')} aria-label="Open cart"><ShoppingBag/>{count}</button></div></header>
  <main><section className={'workspace '+(page==='Genie'&&(home||!log.length)?'intro':'')} key={page}>
@@ -139,8 +141,7 @@ function App(){
  <small>{mode==='local'?'Local mode':'Model connected'} · Simulated orders only</small></div></>:
  page==='Explore'?<div className="scroll explore"><h2>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
  {!places.length&&!busy&&<p>No matches for your preferences.</p>}
- {places.map(r=><Menu key={r.id} restaurant={r} {...{cart,busy,change,inspect}}
-  expand={()=>run(async()=>{const items=await api('restaurants/'+r.id+'/menu?limit=25');list(places.map(p=>p.id===r.id?{...p,items,expanded:true}:p))})}/> )}
+ <Restaurants {...{places,cart,busy,change,inspect}}/>
  </div>:
  <div className="scroll"><h2>Orders</h2>{!orders.length&&<p>No orders yet. Confirm a cart to start tracking.</p>}
  {orders.map(o=><div className="place" key={o.order_id}><div className="row"><h3>{o.restaurant}</h3>₹{o.total}</div><small>#{o.order_id} · {new Date(o.placed_at*1000).toLocaleString()}</small>
@@ -148,12 +149,13 @@ function App(){
  {o.status!=='CANCELLED'&&<progress value={stages.indexOf(o.status)+1} max={5}/>}
  {o.can_cancel&&<button className="link" disabled={busy} onClick={()=>run(async()=>{await api('orders/'+o.order_id+'/cancel',{});await refresh()})}>Cancel order</button>}</div>)}</div>}
  </section>{sidebar}</main>
- {modal&&modal!=='bag'&&<Settings {...{profile,modal,show,run,busy}}/>}
+ {modal&&modal!=='bag'&&<Settings {...{profile,modal,show,run,busy}} destination={destination} clearDestination={()=>setDestination(null)}/>}
  {selection&&<DishPreview {...{selection,cart,busy,change,error}} close={()=>{select(null);warn('')}}/>}
  {error&&!selection&&<button role="alert" className="toast" onClick={()=>warn('')}>{error} <X/></button>}</>
 }
-function Settings({profile,modal,show,run,busy}){
- const [p,edit]=state(profile),[email,mail]=state(''),[password,pass]=state('')
+function Settings({profile,modal,show,run,busy,destination,clearDestination}){
+ const [p,edit]=state(()=>destination?moveCity(profile,destination):profile),[email,mail]=state(''),[password,pass]=state('')
+ effect(()=>{clearDestination()},[])
  const set=(key,v)=>edit({...p,[key]:v})
  const account=modal==='Account',prefs=modal==='Preferences',signup=modal==='Sign up'
  const submit=e=>{e.preventDefault();run(async()=>{
@@ -167,9 +169,9 @@ function Settings({profile,modal,show,run,busy}){
  {account&&<><p>{localStorage.guest?'You’re using a guest session. Signing in starts a separate cart.':'You’re signed in.'}</p><button type="button" onClick={()=>show('Preferences')}>Edit preferences <ChevronRight/></button></>}
  {account&&localStorage.guest?<><button type="button" className="primary" onClick={()=>show('Sign up')}>Sign up</button><button type="button" onClick={()=>show('Log in')}>Log in</button></>:<>
  {!account&&!prefs&&<><label>Email<input type="email" value={email} required onChange={e=>mail(e.target.value)}/></label><label>Password<input value={password} type="password" required minLength={8} maxLength={128} onChange={e=>pass(e.target.value)}/></label></>}
- {(prefs||signup)&&<><label>Delivery city<select value={p.city} onChange={e=>edit({...p,city:e.target.value,address:'City centre',lat:null,lng:null})}>{cities.map(c=><option key={c}>{c}</option>)}</select></label>
+ {(prefs||signup)&&<><Picker label="Delivery city" value={p.city} options={cityChoices} onChange={city=>edit(city===profile.city?{...p,city,address:profile.address,lat:profile.lat,lng:profile.lng}:moveCity(p,city))}/>
  <label>Address<input value={p.address} onChange={e=>set('address',e.target.value)} required/></label>
- <label>Diet<select value={p.diet} onChange={e=>set('diet',e.target.value)}>{Object.entries(diets).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+ <Picker label="Diet" value={p.diet} options={dietChoices} onChange={v=>set('diet',v)}/>
  <label>Budget (₹)<input type="number" required min="1" max="100000" value={p.budget||''} onChange={e=>set('budget',+e.target.value)}/></label>
  <div>Allergies</div><div className="allergies">{['peanut','dairy','tree_nut','soy','egg','shellfish','gluten'].map(a=><button type="button" aria-pressed={p.allergens.includes(a)} key={a} onClick={()=>set('allergens',p.allergens.includes(a)?p.allergens.filter(v=>v!==a):[...p.allergens,a])}>{pretty(a)}</button>)}</div></>}
  <button className="primary" disabled={busy}>{prefs?'Save changes':account?'Log out':modal}</button></>}</form></div>
