@@ -46,6 +46,12 @@ def test_protocol(live):
         async with connect(live,a) as session,connect(live,b) as other:
             schemas=(await session.list_tools()).tools
             assert len(schemas)==8 and all(s.outputSchema for s in schemas)
+            outputs={s.name:s.outputSchema["properties"] for s in schemas}
+            for name,field in zip(("search_restaurants","get_menu","add_to_cart","view_cart",
+                                  "preview_order","place_order","track_order","cancel_order"),
+                                 ("restaurants","items","total","cart_version",
+                                  "confirmation_id","order_id","status","can_cancel")):
+                assert field in outputs[name] and "error" in outputs[name]
             async def call(name,**kw):
                 result=await session.call_tool(name,kw)
                 assert not result.isError, result.content

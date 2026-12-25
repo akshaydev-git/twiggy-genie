@@ -152,8 +152,13 @@ in Delhi and Pune. Cases 20 and 34 lack an eligible dessert match in Mumbai
 and Hyderabad. These safe no-match outcomes count as unsuccessful selections.
 The rerun after improving quantity clarification retained the same 35 passes.
 
-Run `python -m pytest -q` for the 15 service, API, SDK and agent tests, including
+Run `python -m pytest -q` for the service, API, SDK and agent tests, including
 ownership, injection isolation, replay, concurrency and a malicious model tool call.
+Run `python -m pytest tests/test_guardrails.py -q` for 54 local SDK scenarios
+using disposable accounts. These cover 34 allergen and alias combinations,
+six injected restaurant descriptions, 12 direct edit restrictions, cart edits
+and two-stage checkout across accounts. These are regression tests built
+from the public catalogue. The competition's hidden tasks are unavailable.
 With Playwright available to Node and Chrome installed, run
 `node tests/browser.cjs` against the local app. Set TEST_URL for a different port.
 The browser test uses fresh guest accounts and creates simulated orders.

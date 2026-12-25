@@ -8,7 +8,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from . import api
+from . import api, responses
 from .identity import authenticate, profile_for, Diet
 from .search import search, Filters
 from .commerce import Edit, Rules, transact
@@ -47,7 +47,7 @@ def dispatch(name, args):
 async def search_restaurants(query:str="", cuisine:str="", city:str="", diet:Diet|None=None,
         veg_only:bool=False, exclude_allergens:list[str]=[], spice_level:int|None=None,
         max_spice:int=5,max_price:int=100000,min_rating:float=0,max_eta_minutes:int=10000,
-        limit:int=10) -> dict[str,object]:
+        limit:int=10) -> responses.SearchResult:
     """Find open restaurants and safe dishes. spice_level is minimum heat, from 1 to 5."""
     return await run_in_threadpool(dispatch,"search_restaurants",locals())
 
@@ -55,44 +55,44 @@ async def search_restaurants(query:str="", cuisine:str="", city:str="", diet:Die
 @server.tool()
 async def get_menu(restaurant_id:str,query:str="",diet:Diet|None=None,veg_only:bool=False,
         exclude_allergens:list[str]=[],spice_level:int|None=None,max_spice:int=5,
-        max_price:int=100000,max_eta_minutes:int=10000,limit:int=25) -> dict[str,object]:
+        max_price:int=100000,max_eta_minutes:int=10000,limit:int=25) -> responses.MenuResult:
     """List matching safe dishes at a restaurant using its original R ID."""
     return await run_in_threadpool(dispatch,"get_menu",locals())
 
 
 @server.tool()
 async def add_to_cart(dish_id:str,quantity:int=1,operation:Literal["add","set","remove","swap"]="add",
-        replacement_id:str|None=None,cart_version:int|None=None,request_constraints:Rules|None=None) -> dict[str,object]:
+        replacement_id:str|None=None,cart_version:int|None=None,request_constraints:Rules|None=None) -> responses.CartResult:
     """Edit one cart. For swap provide original dish_id and replacement_id. Preserve stricter constraints."""
     return await run_in_threadpool(dispatch,"add_to_cart",locals())
 
 
 @server.tool()
-async def view_cart() -> dict[str,object]:
+async def view_cart() -> responses.CartResult:
     """Read the current cart and total in rupees."""
     return await run_in_threadpool(dispatch,"view_cart",{})
 
 
 @server.tool()
-async def preview_order() -> dict[str,object]:
+async def preview_order() -> responses.PreviewResult:
     """Create an expiring summary. Show it and wait for user confirmation."""
     return await run_in_threadpool(dispatch,"preview_order",{})
 
 
 @server.tool()
-async def place_order(confirmation_id:str) -> dict[str,object]:
+async def place_order(confirmation_id:str) -> responses.PlacementResult:
     """Redeem an explicitly approved preview. A second stage needs separate approval."""
     return await run_in_threadpool(dispatch,"place_order",locals())
 
 
 @server.tool()
-async def track_order(order_id:str) -> dict[str,object]:
+async def track_order(order_id:str) -> responses.OrderResult:
     """Check simulated delivery progress."""
     return await run_in_threadpool(dispatch,"track_order",locals())
 
 
 @server.tool()
-async def cancel_order(order_id:str) -> dict[str,object]:
+async def cancel_order(order_id:str) -> responses.OrderResult:
     """Cancel an explicitly requested order before preparation starts."""
     return await run_in_threadpool(dispatch,"cancel_order",locals())
 
