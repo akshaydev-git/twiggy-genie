@@ -19,8 +19,9 @@
    selects six INR 343 dosas and shows INR 2,058. Approve once and decline
    the second prompt. Repeat with two approvals to show tracking. Each run
    uses a new account. Use `--base` for a different server origin.
-5. **Show evidence.** Open the two evaluation reports and explain the 29/40
-   hosted result, the 35/40 local baseline and the six missed refusal phrases.
+5. **Show evidence.** Compare the original 29/40 hosted result with the
+   33/40 rerun. Summarize the six newly passing allergy cases, the Jain
+   lunch and Mumbai biryani regressions, and the separate 35/40 local run.
    Show one of the 54 SDK regression cases in tests/test_guardrails.py.
    State which components ran locally and which ran on a provider.
 
@@ -50,8 +51,9 @@ Use the longest preparation time plus travel for the cart. The simulated
 order advances every 30 seconds independently of that estimate.
 
 **What did a live test uncover?** An empty search in the first provider
-probe led to six search calls. Discovery now returns the actual menu choices
-or an empty-result question after one search. The 40-case report counts 40
+probe led to six search calls. Ordinary discovery now stops after one search.
+A named allergen conflict can trigger up to three searches for alternatives.
+The 40-case report counts 40
 initial model responses. The model can still make additional calls on edits.
 
 **What would you improve?** Judge refusals semantically against a reviewed
@@ -61,6 +63,6 @@ The local tests are evidence for specific behaviours only.
 ## Practice
 
 Try the demo without reading this page. Explain one rejected tool call using
-the input, the server decision and the resulting cart. Then explain why six
-safe replies still lost points. Keep API keys, raw tokens and private
+the input, the server decision and the resulting cart. Then explain how
+six new passes produced a net gain of four. Keep API keys, raw tokens and private
 transcripts off screen.

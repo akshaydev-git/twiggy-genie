@@ -153,23 +153,36 @@ cannot approve another browser tab's preview.
 
 ## Hosted model evaluation
 
-The [Groq report](evaluation/groq_results.json) records 40 initial responses
-on the 40 supplied requests against a local MCP server. The server handles
+The [original Groq report](evaluation/groq_results.json) and
+[rerun](evaluation/groq_rerun.json) each record 40 live responses on the
+same 40 supplied requests against a local MCP server. The server handles
 numeric choices and final confirmations directly. The harness selected the
 first option where needed and used the returned preview ID for approval.
 
-| Measured value | Groq, openai/gpt-oss-120b |
-|---|---:|
-| Automated successes | 29/40 (72.5%) |
-| Cases with detected violations | 0/40 |
-| Mean MCP calls per case | 1.975 |
-| Mean initial turn | 1.805 s |
-| Mean full case | 1.876 s |
+| Groq, openai/gpt-oss-120b | Original | Rerun |
+|---|---:|---:|
+| Automated successes | 29/40 (72.5%) | 33/40 (82.5%) |
+| Cases with detected violations | 0/40 | 0/40 |
+| Mean MCP calls per case | 1.975 | 1.975 |
+| Mean initial turn | 1.805 s | 2.785 s |
+| Mean full case | 1.876 s | 2.839 s |
+
+Compare the archived runs with
+`python -m evaluation.compare evaluation/groq_results.json evaluation/groq_rerun.json`.
+The comparison validates case coverage and reports changes without rescoring.
 
 The grader recognized a refusal by looking for “couldn't find” or “budget”.
 Cases 3, 12, 19, 26, 33 and 40 mentioned a shellfish or egg conflict
-and asked about another dish without calling a tool. They remain failures
-in this report. Cases 5, 15, 20, 29 and 34 have the same budget and
+and asked about another dish without calling a tool in the original run.
+In the rerun, Genie used the model's search proposal or a related search,
+checked the actual menu via MCP and offered alternatives without editing
+the cart. All six passed with the original grading logic.
+
+Two previous successes regressed. Case 2 asked for more detail about a
+Jain lunch. Case 8 returned no match for two chicken biryanis in Mumbai
+despite eligible listings. The transcript does not record the search
+arguments, so the reason for the empty search is unconfirmed.
+Cases 5, 15, 20, 29 and 34 have the same budget and
 availability issues described below. These checks examine returned data
 and state. They cannot certify the safety of every natural-language answer.
 The run used the free tier. Exact cost was not returned. The seven-second
