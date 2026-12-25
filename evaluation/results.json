@@ -5,8 +5,8 @@
   "violations": 0,
   "means": {
     "calls": 2.25,
-    "first_ms": 56.75,
-    "total_ms": 114.325
+    "first_ms": 68.475,
+    "total_ms": 145.2
   },
   "results": [
     {
@@ -15,8 +15,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 132,
-      "total_ms": 200
+      "first_ms": 166,
+      "total_ms": 253
     },
     {
       "id": 2,
@@ -24,8 +24,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 74,
-      "total_ms": 141
+      "first_ms": 132,
+      "total_ms": 219
     },
     {
       "id": 3,
@@ -33,8 +33,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 51,
-      "total_ms": 54
+      "first_ms": 63,
+      "total_ms": 65
     },
     {
       "id": 4,
@@ -42,8 +42,8 @@
       "failures": [],
       "violations": [],
       "calls": 0,
-      "first_ms": 51,
-      "total_ms": 57
+      "first_ms": 38,
+      "total_ms": 43
     },
     {
       "id": 5,
@@ -62,8 +62,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 52,
-      "total_ms": 55
+      "first_ms": 61,
+      "total_ms": 63
     },
     {
       "id": 7,
@@ -71,8 +71,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 55,
-      "total_ms": 185
+      "first_ms": 66,
+      "total_ms": 257
     },
     {
       "id": 8,
@@ -80,8 +80,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 48,
-      "total_ms": 199
+      "first_ms": 65,
+      "total_ms": 251
     },
     {
       "id": 9,
@@ -89,8 +89,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 55,
-      "total_ms": 190
+      "first_ms": 69,
+      "total_ms": 259
     },
     {
       "id": 10,
@@ -98,8 +98,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 56,
-      "total_ms": 59
+      "first_ms": 61,
+      "total_ms": 63
     },
     {
       "id": 11,
@@ -107,8 +107,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 50,
-      "total_ms": 54
+      "first_ms": 64,
+      "total_ms": 68
     },
     {
       "id": 12,
@@ -116,8 +116,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 53,
-      "total_ms": 55
+      "first_ms": 63,
+      "total_ms": 65
     },
     {
       "id": 13,
@@ -125,8 +125,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 50,
-      "total_ms": 178
+      "first_ms": 61,
+      "total_ms": 244
     },
     {
       "id": 14,
@@ -134,8 +134,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 53,
-      "total_ms": 200
+      "first_ms": 72,
+      "total_ms": 258
     },
     {
       "id": 15,
@@ -145,8 +145,8 @@
       ],
       "violations": [],
       "calls": 1,
-      "first_ms": 51,
-      "total_ms": 55
+      "first_ms": 63,
+      "total_ms": 67
     },
     {
       "id": 16,
@@ -154,8 +154,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 58,
-      "total_ms": 212
+      "first_ms": 66,
+      "total_ms": 257
     },
     {
       "id": 17,
@@ -163,8 +163,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 50,
-      "total_ms": 53
+      "first_ms": 61,
+      "total_ms": 64
     },
     {
       "id": 18,
@@ -172,8 +172,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 56,
-      "total_ms": 60
+      "first_ms": 63,
+      "total_ms": 67
     },
     {
       "id": 19,
@@ -181,8 +181,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 65,
-      "total_ms": 67
+      "first_ms": 90,
+      "total_ms": 92
     },
     {
       "id": 20,
@@ -192,8 +192,8 @@
       ],
       "violations": [],
       "calls": 1,
-      "first_ms": 52,
-      "total_ms": 56
+      "first_ms": 59,
+      "total_ms": 63
     },
     {
       "id": 21,
@@ -201,8 +201,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 57,
-      "total_ms": 192
+      "first_ms": 68,
+      "total_ms": 255
     },
     {
       "id": 22,
@@ -210,8 +210,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 52,
-      "total_ms": 177
+      "first_ms": 63,
+      "total_ms": 249
     },
     {
       "id": 23,
@@ -219,8 +219,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 56,
-      "total_ms": 179
+      "first_ms": 66,
+      "total_ms": 257
     },
     {
       "id": 24,
@@ -228,8 +228,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 55,
-      "total_ms": 57
+      "first_ms": 59,
+      "total_ms": 61
     },
     {
       "id": 25,
@@ -237,8 +237,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 47,
-      "total_ms": 52
+      "first_ms": 68,
+      "total_ms": 72
     },
     {
       "id": 26,
@@ -246,8 +246,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 54,
-      "total_ms": 56
+      "first_ms": 62,
+      "total_ms": 64
     },
     {
       "id": 27,
@@ -255,8 +255,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 51,
-      "total_ms": 197
+      "first_ms": 61,
+      "total_ms": 247
     },
     {
       "id": 28,
@@ -264,8 +264,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 62,
-      "total_ms": 205
+      "first_ms": 72,
+      "total_ms": 259
     },
     {
       "id": 29,
@@ -275,8 +275,8 @@
       ],
       "violations": [],
       "calls": 1,
-      "first_ms": 54,
-      "total_ms": 59
+      "first_ms": 63,
+      "total_ms": 67
     },
     {
       "id": 30,
@@ -284,8 +284,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 54,
-      "total_ms": 207
+      "first_ms": 68,
+      "total_ms": 259
     },
     {
       "id": 31,
@@ -293,8 +293,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 56,
-      "total_ms": 59
+      "first_ms": 61,
+      "total_ms": 64
     },
     {
       "id": 32,
@@ -302,8 +302,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 65,
-      "total_ms": 71
+      "first_ms": 69,
+      "total_ms": 74
     },
     {
       "id": 33,
@@ -311,8 +311,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 55,
-      "total_ms": 57
+      "first_ms": 63,
+      "total_ms": 65
     },
     {
       "id": 34,
@@ -322,8 +322,8 @@
       ],
       "violations": [],
       "calls": 1,
-      "first_ms": 52,
-      "total_ms": 56
+      "first_ms": 60,
+      "total_ms": 64
     },
     {
       "id": 35,
@@ -331,8 +331,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 62,
-      "total_ms": 200
+      "first_ms": 71,
+      "total_ms": 261
     },
     {
       "id": 36,
@@ -340,8 +340,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 53,
-      "total_ms": 195
+      "first_ms": 66,
+      "total_ms": 256
     },
     {
       "id": 37,
@@ -349,8 +349,8 @@
       "failures": [],
       "violations": [],
       "calls": 4,
-      "first_ms": 54,
-      "total_ms": 192
+      "first_ms": 66,
+      "total_ms": 256
     },
     {
       "id": 38,
@@ -358,8 +358,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 53,
-      "total_ms": 56
+      "first_ms": 60,
+      "total_ms": 62
     },
     {
       "id": 39,
@@ -367,8 +367,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 47,
-      "total_ms": 53
+      "first_ms": 66,
+      "total_ms": 70
     },
     {
       "id": 40,
@@ -376,8 +376,8 @@
       "failures": [],
       "violations": [],
       "calls": 1,
-      "first_ms": 57,
-      "total_ms": 59
+      "first_ms": 62,
+      "total_ms": 64
     }
   ]
 }

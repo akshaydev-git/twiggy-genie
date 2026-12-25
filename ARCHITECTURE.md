@@ -54,7 +54,13 @@ Genie initializes an official MCP SDK client using the caller's token.
 The offline parser supports common ordering phrases, choices, quantity
 changes, swaps, preview, tracking and cancellation. It has limited vocabulary.
 The optional provider adapter discovers tool schemas and sends the model
-recent messages, dietary preferences and tool results. Only enable it with a
+recent messages, dietary preferences and tool results. The adapter removes
+the address field from tool results and trims delivery details from previous
+checkout summaries. User-entered messages still go to the provider.
+Recognized request limits persist across model turns until a successful edit
+or a dismissal such as "never mind". On edit, the cart retains restrictions
+until emptied. Allergen exclusions combine and the lower budget wins.
+Only enable the adapter with a
 provider appropriate for that data. Model requests are bounded and never
 receive placement or cancellation tools. An exact approval reply and the
 stored pending ID are required to place an order through chat. Other MCP

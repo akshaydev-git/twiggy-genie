@@ -11,7 +11,7 @@ from . import api
 from .db import metadata
 from .identity import Strict, profile_for
 from .client import connect
-from .planner import model_plan, interpret, summary, explain
+from .planner import model_plan, interpret, summary, explain, stricter
 
 chats=Table("chats",metadata,Column("owner",ForeignKey("users.id"),primary_key=True),
             Column("state",JSON,nullable=False))
@@ -44,7 +44,7 @@ def save(uid,state):
 async def local(text,state,profile,call):
     filters,rules,count=interpret(text)
     choices=state.get("choices",[])
-    pick=re.fullmatch(r"(?:add |order |the )?(first|second|third|[123]|d\d{4})(?: one)?",text)
+    pick=re.fullmatch(r"(?:(?:add|order) )?(?:the )?(first|second|third|[123]|d\d{4})(?: one)?",text)
     if pick and choices:
         key=pick[1]
         dish=next((x for x in choices if x["id"]==key.upper()),None)
@@ -63,14 +63,15 @@ async def local(text,state,profile,call):
         if len(matches)!=1:
             return "Which dish should I change?"
         d=matches[0]
-        args=dict(dish_id=d["id"],cart_version=cart["cart_version"])
+        args=dict(dish_id=d["id"],cart_version=cart["cart_version"],request_constraints=rules)
         if "remove" in text:
             return summary(await call("add_to_cart",operation="remove",**args))
         if any(x in text for x in ("swap","instead","less spicy")):
-            menu=await call("get_menu",restaurant_id=d["restaurant_id"])
+            menu=await call("get_menu",restaurant_id=d["restaurant_id"],
+                            **{k:v for k,v in rules.items() if k!="max_total"})
             target=text.split(" for ")[-1] if " for " in text else text
             term=interpret(target)[0].get("query","")
-            alt=next((x for x in menu["items"] if x["id"]!=d["id"] and
+            alt=next((x for x in menu.get("items",[]) if x["id"]!=d["id"] and
                       (x["spice_level"]<d["spice_level"] if "less spicy" in text else
                        term and term in x["name"].lower())),None)
             if not alt:
@@ -80,9 +81,18 @@ async def local(text,state,profile,call):
             args.update(operation="set",quantity=count)
         updated=await call("add_to_cart",**args)
         return summary(updated if updated.get("error") else await call("preview_order"))
+    if choices and rules and not filters.get("query") and not filters.get("cuisine"):
+        rules=stricter(state.get("rules",{}),rules)
+        count=state.get("count",1)
+        filters={**state.get("search",{}),**{k:v for k,v in rules.items() if k!="max_total"}}
+        if "max_total" in rules:
+            filters["max_price"]=rules["max_total"]//max(1,count)
+    state.pop("choices",None)
     if not filters:
         return "What dish or cuisine would you like, and how much should I spend?"
     filters["max_price"]=min(filters.get("max_price",100000),profile["budget"]//max(count,1))
+    if filters["max_price"]<1:
+        return "That budget is too small. What total should I use?"
     rows=(await call("search_restaurants",**filters)).get("restaurants",[])
     if not rows:
         if count>1:
@@ -90,7 +100,7 @@ async def local(text,state,profile,call):
                     "budget. Would you like a smaller quantity or a different dish?")
         return "I couldn't find a matching dish within your diet, allergy and budget limits. Try another dish?"
     options=[dict(d,restaurant=p["name"]) for p in rows for d in p["items"]][:3]
-    state.update(choices=options,rules=rules,count=count)
+    state.update(choices=options,rules=rules,count=count,search=filters)
     if re.search(r"\b(order|add|get me|buy)\b",text):
         return await add(call,options[0]["id"],count,rules)
     return "Which one would you like? "+ "  ".join(
@@ -145,6 +155,8 @@ async def turn(uid,authorization,message,queue,observed):
                     else:
                         reply="Please preview the cart first. No order was placed."
                 elif text in ("no","never mind","stop","cancel preview"):
+                    state.pop("choices",None)
+                    state.pop("model_rules",None)
                     reply="I left your cart unchanged."
                 elif text in ("checkout","check out","preview","review order","preview order","order now"):
                     reply=summary(await call("preview_order"))
@@ -154,7 +166,7 @@ async def turn(uid,authorization,message,queue,observed):
                     oid=text.split()[-1] if len(text.split()[-1])==20 else state.get("order_id")
                     reply=summary(await call(text.split()[0]+"_order",order_id=oid)) if oid else "Which order ID?"
                 elif state["mode"]=="model":
-                    reply=await model_plan(message,history,profile,schemas,call)
+                    reply=await model_plan(message,history,profile,schemas,call,state)
                 else:
                     reply=await local(text,state,profile,call)
         except Exception:

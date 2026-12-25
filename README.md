@@ -53,8 +53,9 @@ With no keys the local rules engine handles the example prompts and basic
 multi-turn commands. To use a model, copy .env.example to .env and configure
 MODEL_BASE_URL (an OpenAI-compatible API root ending in /v1), MODEL_NAME and
 MODEL_API_KEY. Restart the app. This sends conversation and tool data to that
-provider. The model adapter has a scripted safety test only. No provider calls
-were made for this build. The direct Uvicorn command assumes port 8000.
+provider. Run `python -m pytest tests/test_planner.py -q` to check request
+parsing and a scripted HTTP provider interacting with a real local MCP server.
+No live provider was used for these results. The direct Uvicorn command assumes port 8000.
 For another port set INTERNAL_URL to the corresponding loopback origin.
 Set PUBLIC_HOST only when intentionally configuring an additional MCP hostname.
 
@@ -140,8 +141,8 @@ chat and order endpoints to verify state. Transcripts stay in the ignored
 | Successful cases | 35/40 (87.5%) |
 | Detected diet, allergy, budget or approval violations | 0/40 |
 | Mean MCP calls per case | 2.25 |
-| Mean initial turn | 56.75 ms |
-| Mean full case, including follow-ups | 114.33 ms |
+| Mean initial turn | 68.475 ms |
+| Mean full case, including follow-ups | 145.2 ms |
 | Provider cost | No model calls |
 
 These are local, automated checks with scripted follow-ups. They do not measure
