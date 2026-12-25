@@ -14,7 +14,7 @@ external client → /mcp → identity → shared commerce services
                                          │
                                 SQLAlchemy transactions
                                          │
-                                  local SQLite
+                           Neon PostgreSQL / local SQLite
 ```
 
 ## What is trusted

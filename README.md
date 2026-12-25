@@ -19,6 +19,35 @@ Run the independent client from the repository with dependencies installed.
 python scripts/mcp_demo.py --base https://twiggy-genie-fdwp.onrender.com --high-value
 ```
 
+## Test logins and feature status
+
+Open the demo in a private window for an isolated guest login. No password
+is needed. For a returning customer use **Account → Sign up** with a unique
+test email and a new password (8–128 characters). Use **Account → Log out**,
+then **Account → Log in** with the same credentials. Each account gets a
+separate cart. Avoid shared passwords and real delivery details.
+
+| Area | What to try |
+| --- | --- |
+| Accounts and commerce | Change city, diet, allergens and budget. Explore dishes, edit quantities, review ETA and total. |
+| Chat | Ask for a dosa, choose a result, change its quantity, then review and confirm. High totals above ₹2,000 require two confirmations. |
+| Orders | Track a simulated order, cancel while eligible and try “my usual” after a completed order. |
+| MCP | Eight typed tools over authenticated Streamable HTTP. The client must ask before redeeming each preview. |
+| Evaluation | Reproducible local reports below. Provider results depend on model, quota and prompt. Hidden tests are unknown. |
+
+Run `node tests/public.cjs` with Playwright and Chrome installed for a
+clean mobile browser check. See [architecture](ARCHITECTURE.md) and the
+[walkthrough rehearsal](WALKTHROUGH.md).
+
+## AI usage log
+
+OpenAI Codex assisted with planning from the brief, implementing the
+commerce and chat services, MCP integration, React interface, test scripts,
+evaluation analysis, deployment configuration and documentation. It also
+helped troubleshoot regressions and run verification against the hosted
+service. Groq provides runtime model inference when configured. Application
+code checks constraints and owns the confirmation and order lifecycle.
+
 ## Try the prepared Windows workspace
 
 Double-click **Start Twiggy.cmd** or run `.venv\Scripts\python.exe start.py`.
@@ -150,6 +179,12 @@ Above INR 2,000 ask again and submit the new ID only after a second approval.
 Each simulated stage lasts 30 seconds. Cancellation closes at PREPARING.
 
 ## Independent MCP demonstration
+
+For the hosted service, install Node with npx and the Python dependencies.
+Run `python scripts/inspector.py` to discover the eight tools and call
+`view_cart` through the official MCP Inspector CLI. This uses an ephemeral
+guest token in the CLI header argument and revokes it when finished.
+Run on a trusted machine where local process arguments are private.
 
 With the app running, use a second terminal and the Python environment above.
 
