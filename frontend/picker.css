@@ -7,7 +7,7 @@
 .field .pick-trigger svg:first-child{color:var(--accent)}
 .field .pick-trigger:hover,.field .pick-trigger[aria-expanded=true],.settings input:focus{border-color:#ff9764;box-shadow:0 0 0 3px #fff1e7;outline:none}
 .picker .pick-list{
- position:fixed;inset:auto;z-index:20;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ position:fixed;inset:auto;z-index:20;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
  color:var(--ink);padding:7px;margin:0;border-radius:19px;border:1px solid #f1e2d4;
  background:#fffefa;box-shadow:0 16px 47px -8px #4e270e35,0 2px 6px #4e270e10;
  animation:openPick .19s ease-out;font-size:14px;text-align:left

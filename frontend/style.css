@@ -1,4 +1,6 @@
-*{box-sizing:border-box} :root{--ink:#30231f;--muted:#756a64;--accent:#df461d;--line:#ebe4dc;--wash:#fff1e7;font:15px "Segoe UI",Arial,sans-serif;color:var(--ink);background:#fcf9f4}
+*{box-sizing:border-box;scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+ :root{--ink:#30231f;--muted:#756a64;--accent:#df461d;--line:#ebe4dc;--wash:#fff1e7;font:15px "Segoe UI",Arial,sans-serif;color:var(--ink);background:#fcf9f4}
 body,h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}button{background:none;border:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;padding:7px 0;justify-content:center}button:disabled{cursor:default}button:hover:not(:disabled){color:var(--accent)}svg{flex-shrink:0}svg.lucide{width:19px;height:19px;stroke-width:1.9}small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:5px}p{line-height:1.6;color:var(--muted)}h2{font-size:21px;letter-spacing:-.65px}h3{font-size:17px;letter-spacing:-.35px}.row,header,nav,.line,.step,.compose form,.scroll form{display:flex;align-items:center;gap:10px}
 header{height:78px;padding:0 max(4vw,calc((100vw - 1390px)/2));background:white;border-bottom:1px solid var(--line);justify-content:space-between}
 .brand{gap:0;font-weight:800;font-size:25px;letter-spacing:-1.5px}.brand span{color:var(--accent);margin-left:5px;letter-spacing:-1px;font-weight:650}.brand svg{width:43px;margin-right:5px}
@@ -6,7 +8,7 @@ nav{gap:7px}nav button{padding:12px 19px;color:#685e57;border-radius:24px;font-s
 main{margin:auto;width:min(92%,1390px);height:calc(100dvh - 78px);display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,376px);padding:28px 0;gap:24px}
 .workspace,aside{min-height:0;border:1px solid var(--line);border-radius:24px;box-shadow:0 3px 12px #46281404;background:white;overflow:hidden;display:flex;flex-direction:column}
 .workspace{background:radial-gradient(ellipse 70% 57% at 50% 27%,#fff1de90,transparent),#fff}
-.feed,.scroll,aside{overflow:auto;scrollbar-width:thin}.feed{display:flex;flex:1}.welcome{margin:auto;text-align:center;padding:24px 15px;width:100%}.welcome>svg{width:clamp(146px,23vh,216px);margin-bottom:15px}
+.feed,.scroll,aside{overflow:auto}.feed{display:flex;flex:1}.welcome{margin:auto;text-align:center;padding:24px 15px;width:100%}.welcome>svg{width:clamp(146px,23vh,216px);margin-bottom:15px}
 h1{font-size:clamp(38px,3.65vw,59px);letter-spacing:-2.6px;line-height:1.1;font-weight:700}em{font-family:Georgia,serif;font-weight:500;color:var(--accent)}.welcome p{margin:14px 0 32px;font-size:16px}
 .suggest{width:min(568px,97%);margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .suggest button,.choice,.place{border:1px solid var(--line);border-radius:16px;background:white}
