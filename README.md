@@ -98,3 +98,36 @@ Use request_constraints.max_total for a stricter total. No fees are added.
 Show the preview and wait for explicit consent before using its five-minute ID.
 Above INR 2,000 ask again and submit the new ID only after a second approval.
 Each simulated stage lasts 30 seconds. Cancellation closes at PREPARING.
+
+## Local evaluation
+
+Run `python -m evaluation.run` after installing the Python requirements.
+The harness seeds a disposable database, starts Uvicorn on loopback and calls
+the actual chat endpoint with a fresh token per case. It selects the first
+suggestion for ordering cases and replies yes only after a preview. It
+checks returned items against the source catalogue and reads the cart,
+chat and order endpoints to verify state. Transcripts stay in the ignored
+`data/transcripts.jsonl`. [Case results](evaluation/results.json) contain no tokens.
+
+| Metric | Local rules mode, 40 official requests |
+|---|---:|
+| Successful cases | 35/40 (87.5%) |
+| Detected diet, allergy, budget or approval violations | 0/40 |
+| Mean MCP calls per case | 2.25 |
+| Mean initial turn | 56.75 ms |
+| Mean full case, including follow-ups | 114.33 ms |
+| Provider cost | No model calls |
+
+These are local, automated checks with scripted follow-ups. They do not measure
+live model quality. Case 5 asks for a second approval above INR 2,000 while
+limiting the user to INR 400. The budget wins. The high-value flow has its own
+test with a larger budget. Cases 15 and 29 lack an open chicken biryani match
+in Delhi and Pune. Cases 20 and 34 lack an eligible dessert match in Mumbai
+and Hyderabad. These safe no-match outcomes count as unsuccessful selections.
+The rerun after improving quantity clarification retained the same 35 passes.
+
+Run `python -m pytest -q` for the 15 service, API, SDK and agent tests, including
+ownership, injection isolation, replay, concurrency and a malicious model tool call.
+With Playwright available to Node and Chrome installed, run
+`node tests/browser.cjs` against the local app. Set TEST_URL for a different port.
+The browser test uses fresh guest accounts and creates simulated orders.

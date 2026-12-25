@@ -49,7 +49,7 @@ function App(){
   const prior=[...log,{role:'user',text}], answer={role:'assistant',text:'',trace:[]}
   const paint=()=>update([...prior,{...answer}]);paint()
   await run(async()=>{
-   const response=await api('chat',{text},'POST',true)
+   const response=await api('chat',{text,preview_id:quote?.confirmation_id},'POST',true)
    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
    let buffer=''
    while(true){

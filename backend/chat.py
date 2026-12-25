@@ -2,7 +2,6 @@ import asyncio
 import json
 import os
 import re
-import time
 from weakref import WeakValueDictionary
 from fastapi import APIRouter, Header
 from fastapi.responses import StreamingResponse
@@ -22,6 +21,7 @@ locks=WeakValueDictionary()
 
 class Message(Strict):
     text:str=Field(min_length=1,max_length=1200)
+    preview_id:str|None=None
 
 
 def mode():
@@ -85,6 +85,9 @@ async def local(text,state,profile,call):
     filters["max_price"]=min(filters.get("max_price",100000),profile["budget"]//max(count,1))
     rows=(await call("search_restaurants",**filters)).get("restaurants",[])
     if not rows:
+        if count>1:
+            return (f"I couldn't find {count} matching portions within the ₹{min(profile['budget'],rules.get('max_total',profile['budget']))} "
+                    "budget. Would you like a smaller quantity or a different dish?")
         return "I couldn't find a matching dish within your diet, allergy and budget limits. Try another dish?"
     options=[dict(d,restaurant=p["name"]) for p in rows for d in p["items"]][:3]
     state.update(choices=options,rules=rules,count=count)
@@ -99,12 +102,16 @@ async def add(call,key,count,rules):
     return explain(result["error"]) if result.get("error") else summary(await call("preview_order"))
 
 
-async def turn(uid,authorization,message,queue):
+async def turn(uid,authorization,message,queue,observed):
     async with locks.setdefault(uid,asyncio.Lock()):
         state=read_chat(uid)
         history=state["history"]
         pending=state.pop("pending",None)
         text=message.lower().strip(" .!")
+        if observed!=(pending or {}).get("confirmation_id") and text in APPROVALS:
+            await queue.put(("text","The preview changed. Review your cart before confirming."))
+            await queue.put(("done",{"mode":state["mode"],"pending":None}))
+            return
         trace=[]
         with api.engine.connect() as conn:
             profile=profile_for(conn,uid)
@@ -112,7 +119,7 @@ async def turn(uid,authorization,message,queue):
             async with asyncio.timeout(65),connect(os.getenv("INTERNAL_URL","http://127.0.0.1:8000"),authorization) as session:
                 schemas=(await session.list_tools()).tools
                 permitted={s.name for s in schemas}
-                approved=text in ("yes","confirm","yes please","place order","confirm order","yes, place it")
+                approved=text in APPROVALS
                 async def call(name,**args):
                     if name not in permitted or len(trace)>=12:
                         raise ValueError("Invalid tool request")
@@ -163,13 +170,17 @@ async def turn(uid,authorization,message,queue):
         await queue.put(("done",{"mode":state["mode"],"pending":state.get("pending")}))
 
 
+APPROVALS={"yes","confirm","yes please","place order","confirm order","yes, place it"}
+
+
 @router.post("/api/chat")
 async def chat(uid:api.User,body:Message,authorization:str=Header()):
+    observed=body.preview_id or (read_chat(uid).get("pending") or {}).get("confirmation_id")
     async def stream():
         queue=asyncio.Queue()
         async def run():
             try:
-                await turn(uid,authorization,body.text,queue)
+                await turn(uid,authorization,body.text,queue,observed)
             finally:
                 await queue.put(None)
         task=asyncio.create_task(run())
