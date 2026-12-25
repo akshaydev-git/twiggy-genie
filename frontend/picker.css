@@ -23,10 +23,14 @@
 .pick-list [role=option]>svg{width:17px;stroke-width:2.6;color:var(--accent)}
 .pick-icon{width:31px;height:31px;border-radius:10px;background:#ffebd9;color:#d95520;display:grid;place-items:center}
 .pick-icon svg{height:17px;width:17px}
-.pick-icon.veg,.pick-icon.Bengaluru,.pick-icon.jain{background:#e6f4db;color:#407a39}
-.pick-icon.Mumbai,.pick-icon.Chennai{color:#387692;background:#ddf3ff}
-.pick-icon.Pune,.pick-icon.eggetarian{background:#fff0cb;color:#af7200}
-.pick-icon.Hyderabad{background:#efe6ff;color:#704a9c}
+.pick-icon.veg,.pick-icon.jain{background:#e6f4db;color:#407a39}
+.pick-icon.eggetarian{background:#fff0cb;color:#af7200}
+.city-art{display:block;position:relative;width:34px;aspect-ratio:1;flex:none;overflow:hidden;border-radius:28%;background:#fff0e0;box-shadow:0 2px 6px #71350c1f}
+.city-art img{position:absolute;width:300%;height:200%;max-width:none;transform:scale(1.02);transform-origin:var(--center,center);transition:transform .32s var(--lift)}
+.pick-list .city-art,.explore .city-art{width:48px}
+.field .pick-trigger:has(.city-art){padding:6px 11px 6px 7px}
+.pick-list [data-active=true] .city-art img,.pick-trigger:hover .city-art img{transform:scale(1.04)}
+.location .pick-trigger{gap:7px}
 .pick-list [data-active=true] .pick-icon svg{transform:scale(1.12) rotate(-7deg)}
 .picker.variant{margin-top:auto;padding-top:4px}
 .variant .pick-trigger{padding:6px 10px;min-height:34px;gap:5px;font-size:12px;font-weight:650;background:#fff7f0;color:#92411e;border:1px solid #f7ddc9;border-radius:10px}
@@ -39,12 +43,17 @@
 .settings .allergies button[aria-pressed=true]{border-color:#ffa674}
 .settings .allergies button[aria-pressed=true]:before{content:'✓'}
 @media(max-width:800px){
+ .location .pick-trigger .city-art{width:27px}
+ .explore .city-art{width:38px}
  .account .location .pick-trigger{gap:3px}
  .account .location .pick-trigger svg:last-child{display:block;width:14px}
  .settings{padding:20px}
  .variant .pick-trigger{min-height:38px}
 }
 @media(max-width:380px){
+ .location .pick-trigger .city-art{width:23px}
+ .account{gap:4px}
+ .brand{font-size:17px}
  .variant .pick-trigger{padding-inline:6px;gap:4px}
  .variant .pick-trigger b{font-size:10px;padding-left:4px}
  .account .location .pick-trigger svg:first-child{display:none}

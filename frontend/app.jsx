@@ -8,7 +8,7 @@ import './style.css'
 import './motion.css'
 import {Restaurants,CartItems,DishPreview} from './dishes'
 
-import {Picker,cityChoices,dietChoices,diets} from './picker'
+import {Picker,cityChoices,dietChoices,diets,CityArt} from './picker'
 const fresh={city:cityChoices[0].value,address:'City centre',diet:'veg',budget:500,allergens:[]}
 const moveCity=(p,city)=>({...p,city,address:'City centre',lat:null,lng:null})
 const examples=[['🌶️','Something spicy','Under ₹300','Find something spicy under ₹300'],['🥗','Keep it light','Fresh & healthy','Show me healthy food'],['🍛','Biryani time','Ready in 30 min','Find biryani within 30 minutes'],['🍨','Something sweet','Desserts under ₹200','Find a dessert under ₹200']]
@@ -139,7 +139,7 @@ function App(){
  <div className="compose">{!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
  <button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
  <small>{mode==='local'?'Local mode':'Model connected'} · Simulated orders only</small></div></>:
- page==='Explore'?<div className="scroll explore"><h2>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
+ page==='Explore'?<div className="scroll explore"><h2 className="row"><CityArt city={profile.city}/>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
  {!places.length&&!busy&&<p>No matches for your preferences.</p>}
  <Restaurants {...{places,cart,busy,change,inspect}}/>
  </div>:

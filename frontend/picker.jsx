@@ -1,11 +1,27 @@
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
-import {Check,ChevronDown,MapPin,Leaf,Drumstick,Egg,Sprout,Trees,Waves,Landmark,Castle,Building2,Sun} from 'lucide-react'
+import {Check,ChevronDown,Leaf,Drumstick,Egg,Sprout} from 'lucide-react'
+import landmarks from './landmarks.jpg'
 import './picker.css'
 
-const icons={veg:Leaf,nonveg:Drumstick,jain:Sprout,eggetarian:Egg,
- Bengaluru:Trees,Mumbai:Building2,Delhi:Landmark,Hyderabad:Castle,Chennai:Waves,Pune:Sun}
+const icons={veg:Leaf,nonveg:Drumstick,jain:Sprout,eggetarian:Egg}
 const hints={veg:'No meat, fish or eggs',jain:'Vegetarian and marked Jain-friendly',eggetarian:'Vegetarian dishes and eggs',nonveg:'All dietary categories'}
-export const cityChoices=['Bengaluru','Mumbai','Chennai','Delhi','Pune','Hyderabad'].map(value=>({value,label:value}))
+// Explicit positions in the three-column artwork keep the menu order independent.
+export const cityChoices=[
+ ['Bengaluru','Vidhana Soudha',0],['Mumbai','Gateway of India',1],
+ ['Chennai','Kapaleeshwarar Temple',2],['Delhi','India Gate',3],
+ ['Pune','Shaniwar Wada',4],['Hyderabad','Charminar',5]
+].map(([value,hint,tile])=>({value,label:value,hint,tile}))
+
+export function CityArt({city}){
+ const choice=cityChoices.find(o=>o.value===city)
+ if(!choice)return null
+ const {tile,hint}=choice
+ return <span className="city-art" title={hint} aria-hidden="true">
+  <img src={landmarks} alt="" draggable="false"
+   style={{left:-100*(tile%3)+'%',top:-100*Math.floor(tile/3)+'%',
+           '--center':((tile%3+.5)/3*100)+'% '+(tile<3?25:75)+'%'}}/>
+ </span>
+}
 export const diets={veg:'Vegetarian',jain:'Jain',eggetarian:'Eggetarian',nonveg:'Non-vegetarian'}
 export const dietChoices=Object.entries(diets).map(([value,label])=>({value,label,hint:hints[value]}))
 
@@ -17,7 +33,8 @@ export function Picker({label,options,value,onChange,kind='field',disabled=false
  const [active,highlight]=useState(0)
  const current=Math.max(0,options.findIndex(o=>o.value===value))
  const selected=options[current]
- const Icon=kind==='location'||cityChoices===options?MapPin:icons[value]
+ const isCity=options===cityChoices
+ const Icon=icons[value]
  const close=()=>toggle(false)
  function start(){
   highlight(current)
@@ -35,12 +52,13 @@ export function Picker({label,options,value,onChange,kind='field',disabled=false
   list.showPopover?.()
   function position(){
    const r=button.getBoundingClientRect()
-   const w=Math.min(innerWidth-24,Math.max(r.width,kind==='location'?244:264))
+   const w=Math.min(innerWidth-24,Math.max(r.width,isCity?282:264))
+   const height=isCity?438:340
    const above=r.top-18,below=innerHeight-r.bottom-18
-   const up=below<Math.min(325,list.scrollHeight)&&above>below
+   const up=below<Math.min(height,list.scrollHeight)&&above>below
    Object.assign(list.style,{
     width:w+'px',left:Math.max(12,Math.min(r.left,innerWidth-w-12))+'px',
-    maxHeight:Math.max(80,Math.min(340,up?above:below))+'px',
+    maxHeight:Math.max(80,Math.min(height,up?above:below))+'px',
     top:up?'auto':r.bottom+6+'px',bottom:up?innerHeight-r.top+6+'px':'auto',
     transformOrigin:up?'bottom':'top'
    })
@@ -93,7 +111,7 @@ export function Picker({label,options,value,onChange,kind='field',disabled=false
    aria-label={label+', '+selected.label} aria-expanded={open} aria-controls={id}
    aria-activedescendant={open?id+'-'+active:undefined} aria-haspopup="listbox"
    onClick={()=>open?close():start()} onKeyDown={keys}>
-    {Icon&&<Icon/>}<span>{selected.label}</span>
+    {isCity?<CityArt city={value}/>:Icon&&<Icon/>}<span>{selected.label}</span>
     {kind==='variant'&&<b>{options.length} options</b>}<ChevronDown/>
   </button>
   {open&&<div id={id} ref={menu} popover="manual" role="listbox" aria-label={label} className="pick-list">
@@ -103,7 +121,7 @@ export function Picker({label,options,value,onChange,kind='field',disabled=false
     return <div role="option" id={id+'-'+i} aria-selected={i===current} data-active={i===active}
       key={o.value} onPointerMove={e=>{if(e.pointerType==='mouse')highlight(i)}}
       onMouseDown={e=>e.preventDefault()} onClick={()=>choose(i)}>
-      {Glyph&&<span className={'pick-icon '+o.value}><Glyph/></span>}
+      {isCity?<CityArt city={o.value}/>:Glyph&&<span className={'pick-icon '+o.value}><Glyph/></span>}
       <div>{o.label}{o.hint&&<small>{o.hint}</small>}</div>
       {o.price&&<b>₹{o.price}</b>}
       {i===current&&<Check/>}
