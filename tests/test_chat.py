@@ -7,7 +7,8 @@ from .test_mcp import live
 
 
 def send(client,text):
-    raw=client.post("/api/chat",json={"text":text}).raise_for_status().text
+    pending=client.get("/api/chat").json().get("pending") or {}
+    raw=client.post("/api/chat",json={"text":text,"preview_id":pending.get("confirmation_id")}).raise_for_status().text
     events=[json.loads(s.split("data: ",1)[1]) for s in raw.split("\n\n") if s.startswith("event: result")]
     assert "event: done" in raw and "event: error" not in raw,raw[-400:]
     return events

@@ -24,9 +24,10 @@ def attempt(c,case,index,model=False):
     failures=[]
     start=time.monotonic()
     responses=0
+    preview_id=None
     def send(text):
-        nonlocal responses
-        raw=c.post("/api/chat",json={"text":text}).raise_for_status().text
+        nonlocal responses,preview_id
+        raw=c.post("/api/chat",json={"text":text,"preview_id":preview_id}).raise_for_status().text
         results=[]
         answer=""
         for event in raw.split("\n\n"):
@@ -59,6 +60,7 @@ def attempt(c,case,index,model=False):
             elif kind=="event: error":
                 failures.append("stream error")
             elif kind=="event: done":
+                preview_id=(data.get("pending") or {}).get("confirmation_id")
                 responses+=data.get("model_responses",0)
                 if model and data["mode"]!="model":
                     raise RuntimeError("Model mode unavailable")
@@ -154,6 +156,8 @@ def run(model=False):
                 destination="data/model_transcripts.jsonl" if model else "data/transcripts.jsonl"
                 with open(destination,"w",encoding="utf8") as f:
                     for case in intents:
+                        if model and records:
+                            time.sleep(7)
                         entry=attempt(c,case,index,model)
                         f.write(json.dumps(entry)+"\n")
                         f.flush()

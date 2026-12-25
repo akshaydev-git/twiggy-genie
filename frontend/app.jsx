@@ -42,7 +42,8 @@ function App(){
  effect(()=>{run(async()=>{
   if(!token)await guest()
   setProfile(await api('profile'));await refresh()
-  const chat=await api('chat');setMode(chat.mode);update(chat.history);preview(chat.pending)
+  const chat=await api('chat');setMode(chat.mode);preview(chat.pending)
+  update(chat.history.map((m,i)=>i===chat.history.length-1?{...m,picks:chat.choices}:m))
  })},[])
  effect(()=>{if(feed.current)feed.current.scrollTop=home||!log.length?0:feed.current.scrollHeight},[log,page,home])
  effect(()=>{
@@ -75,11 +76,10 @@ function App(){
      if(tag==='event: result'){
       answer.working=null;answer.trace.push({name:data.name,error:data.data.error})
       if(data.name==='add_to_cart'&&!data.data.error)setCart(data.data)
-      if(data.name==='search_restaurants')answer.picks=data.data.restaurants?.flatMap(r=>r.items).slice(0,3)
       if(data.data.order_id)answer.order=data.data.order_id
       if(data.name==='add_to_cart')answer.picks=null
      }
-     if(tag==='event: done'){preview(data.pending);setMode(data.mode)}
+     if(tag==='event: done'){preview(data.pending);setMode(data.mode);answer.picks=data.choices}
      paint()
     }
    }
@@ -130,7 +130,7 @@ function App(){
  {m.trace.map((t,j)=><small key={j}>{t.error?'×':'✓'} {pretty(t.name)} {pretty(t.error)}</small>)}</details>}
  {m.working&&<small>Running {pretty(m.working)}…</small>}
  <div className="bubble">{m.text||'Thinking…'}</div>
- {i===log.length-1&&m.picks&&mode==='local'&&m.picks.map((d,j)=><button key={d.id} className="choice" disabled={busy} onClick={()=>send(['First','Second','Third'][j])}><Plus/>{d.name} · ₹{d.price}</button>)}
+ {i===log.length-1&&m.picks&&m.picks.map((d,j)=><button key={d.id} className="choice" disabled={busy} onClick={()=>send(['First','Second','Third'][j])}><Plus/>{d.name} · ₹{d.price}</button>)}
  {m.order&&<button className="link" onClick={()=>navigate('Orders')}>View orders <ChevronRight/></button>}
  {i===log.length-1&&valid&&<div className="row"><button className="primary" disabled={busy} onClick={()=>send('Confirm')}>{checkout}</button><button onClick={()=>send('No')}>Not now</button></div>}
  {i===log.length-1&&quote&&!valid&&count>0&&<button className="link" onClick={()=>send('Preview')}>Refresh preview</button>}
@@ -138,7 +138,7 @@ function App(){
  </div>
  <div className="compose">{!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
  <button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
- <small>{mode==='local'?'Local mode':'Model connected'} · Simulated orders only</small></div></>:
+ <small>{mode==='local'?'Local mode':'AI tool calling'} · Simulated orders only</small></div></>:
  page==='Explore'?<div className="scroll explore"><h2 className="row"><CityArt city={profile.city}/>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
  {!places.length&&!busy&&<p>No matches for your preferences.</p>}
  <Restaurants {...{places,cart,busy,change,inspect}}/>

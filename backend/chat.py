@@ -21,7 +21,7 @@ locks=WeakValueDictionary()
 
 class Message(Strict):
     text:str=Field(min_length=1,max_length=1200)
-    preview_id:str|None=None
+    preview_id:str|None=Field(default=None,min_length=1,max_length=128)
 
 
 def mode():
@@ -44,6 +44,20 @@ def save(uid,state):
 async def local(text,state,profile,call):
     filters,rules,count=interpret(text)
     choices=state.get("choices",[])
+    clarification=state.pop("clarification",None)
+    selected=None
+    if clarification:
+        if clarification["kind"]=="quantity":
+            if re.fullmatch(r"(?:one|two|three|four|five|ten|[1-9]\d?)",text):
+                text="make it "+text
+                _,rules,count=interpret(text)
+                selected=clarification["dish"]
+        else:
+            selected=next((dish for i,dish in enumerate(clarification["ids"],1)
+                           if text in (str(i),dish.lower(),{1:"first",2:"second",3:"third"}.get(i))),None)
+            if selected:
+                text=clarification["text"]
+                _,rules,count=interpret(text)
     pick=re.fullmatch(r"(?:(?:add|order) )?(?:the )?(first|second|third|[123]|d\d{4})(?: one)?",text)
     if pick and choices:
         key=pick[1]
@@ -57,11 +71,22 @@ async def local(text,state,profile,call):
     if re.search(r"\b(make it|remove|swap|change|instead|less spicy)\b",text):
         cart=await call("view_cart")
         items=cart.get("items",[])
-        matches=[i for i in items if any(w in text for w in i["name"].lower().split() if len(w)>3)]
-        if len(items)==1:
+        if selected and cart["cart_version"]!=clarification["version"]:
+            return "The cart changed. Which dish should I edit now?"
+        source=text.split(" for ")[0]
+        matches=[i for i in items if i["id"].lower() in source or
+                 any(w in source for w in i["name"].lower().split() if len(w)>3)]
+        if selected:
+            matches=[i for i in items if i["id"]==selected]
+        elif len(items)==1 and (not filters.get("query") or "instead" in text or "swap" in text):
             matches=items
         if len(matches)!=1:
-            return "Which dish should I change?"
+            if not items:
+                return "Your cart is empty. Which dish should I add?"
+            state["clarification"]=dict(kind="item",text=text,version=cart["cart_version"],
+                                        ids=[i["id"] for i in items])
+            return "Which dish should I change? "+"  ".join(
+                f"{n}. {i['name']} ({i['id']})" for n,i in enumerate(items,1))
         d=matches[0]
         args=dict(dish_id=d["id"],cart_version=cart["cart_version"],request_constraints=rules)
         if "remove" in text:
@@ -78,6 +103,11 @@ async def local(text,state,profile,call):
                 return "I couldn't find a suitable replacement at this restaurant. Try another dish?"
             args.update(operation="swap",replacement_id=alt["id"])
         else:
+            amount=re.search(r"\b(?:make it|change(?: .*?)? to)\s+(one|two|three|four|five|ten|[1-9]\d?)\b",text)
+            if not amount:
+                state["clarification"]=dict(kind="quantity",dish=d["id"],version=cart["cart_version"])
+                return f"How many portions of {d['name']} would you like?"
+            count=interpret("make it "+amount[1])[2]
             args.update(operation="set",quantity=count)
         updated=await call("add_to_cart",**args)
         return summary(updated if updated.get("error") else await call("preview_order"))
@@ -147,6 +177,8 @@ async def turn(uid,authorization,message,queue,observed):
                         state["order_id"]=data["order_id"]
                     if name=="add_to_cart" and not data.get("error"):
                         state.pop("choices",None)
+                        state.pop("model_rules",None)
+                        state.pop("model_options",None)
                     await queue.put(("result",dict(name=name,data=data)))
                     return data
 
@@ -156,6 +188,7 @@ async def turn(uid,authorization,message,queue,observed):
                     else:
                         reply="Please preview the cart first. No order was placed."
                 elif text in ("no","never mind","stop","cancel preview"):
+                    state.pop("clarification",None)
                     state.pop("choices",None)
                     state.pop("model_rules",None)
                     state.pop("model_options",None)
@@ -167,8 +200,14 @@ async def turn(uid,authorization,message,queue,observed):
                 elif re.fullmatch(r"(track|cancel)( my)?( order)?( [0-9a-f]{20})?",text):
                     oid=text.split()[-1] if len(text.split()[-1])==20 else state.get("order_id")
                     reply=summary(await call(text.split()[0]+"_order",order_id=oid)) if oid else "Which order ID?"
+                elif state.get("clarification") or (state.get("choices") and re.fullmatch(
+                        r"(?:(?:add|order) )?(?:the )?(first|second|third|[123]|d\d{4})(?: one)?",text)):
+                    reply=await local(text,state,profile,call)
                 elif state["mode"]=="model":
-                    reply=await model_plan(message,history,profile,schemas,call,state)
+                    discover=not history or bool(state.get("choices")) or not re.search(
+                        r"\b(cart|change|remove|swap|instead|make it|replace|track|edit|add another)\b",text)
+                    state.pop("choices",None)
+                    reply=await model_plan(message,history,profile,schemas,call,state,discover=discover)
                 else:
                     reply=await local(text,state,profile,call)
         except Exception:
@@ -182,7 +221,7 @@ async def turn(uid,authorization,message,queue,observed):
             await queue.put(("text",chunk))
             await asyncio.sleep(0)
         await queue.put(("done",{"mode":state["mode"],"pending":state.get("pending"),
-                                 "model_responses":state["model_responses"]}))
+                                 "choices":state.get("choices"),"model_responses":state["model_responses"]}))
 
 
 APPROVALS={"yes","confirm","yes please","place order","confirm order","yes, place it"}
@@ -190,7 +229,7 @@ APPROVALS={"yes","confirm","yes please","place order","confirm order","yes, plac
 
 @router.post("/api/chat")
 async def chat(uid:api.User,body:Message,authorization:str=Header()):
-    observed=body.preview_id or (read_chat(uid).get("pending") or {}).get("confirmation_id")
+    observed=body.preview_id
     async def stream():
         queue=asyncio.Queue()
         async def run():

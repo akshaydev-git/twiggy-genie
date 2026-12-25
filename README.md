@@ -126,6 +126,25 @@ Show the preview and wait for explicit consent before using its five-minute ID.
 Above INR 2,000 ask again and submit the new ID only after a second approval.
 Each simulated stage lasts 30 seconds. Cancellation closes at PREPARING.
 
+## Independent MCP demonstration
+
+With the app running, use a second terminal and the Python environment above.
+
+```sh
+python scripts/mcp_demo.py --base http://127.0.0.1:8765 --high-value
+```
+
+This standalone SDK client has no backend imports. It obtains a fresh guest
+token, discovers the eight tools, searches, opens the menu, edits and reads
+the cart, then shows a simulated order. Type YES at each prompt to place it
+or decline either step to stop. Type CANCEL to demonstrate cancellation.
+Omit `--high-value` for one approval. Use the public HTTPS origin for a
+remote check after deployment. Do not append /mcp to the origin.
+
+Chat clients must echo the displayed `pending.confirmation_id` as `preview_id`
+alongside an approval message to POST /api/chat. Stale or missing identifiers
+cannot approve another browser tab's preview.
+
 ## Local evaluation
 
 For an explicitly authorized provider run, configure the three MODEL variables
