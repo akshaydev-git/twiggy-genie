@@ -1,4 +1,8 @@
+import asyncio
+import json
 import secrets
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import ValidationError
@@ -119,3 +123,30 @@ def track(uid: User, oid: str):
 @router.post("/orders/{oid}/cancel")
 def cancel(uid: User, oid: str):
     return transact(engine,uid,"cancel_order",oid)
+
+
+@router.get("/orders/{oid}/events")
+async def events(uid: User, oid: str, authorization: str = Header()):
+    current=await run_in_threadpool(track,uid,oid)
+
+    async def updates(order):
+        previous=None
+        while True:
+            if order["status"]!=previous:
+                previous=order["status"]
+                fields=("order_id","status","can_cancel","seconds_remaining")
+                yield "event: status\ndata: "+json.dumps({k:order[k] for k in fields})+"\n\n"
+            else:
+                yield ": keepalive\n\n"
+            if not order["seconds_remaining"]:
+                return
+            await asyncio.sleep(5)
+            try:
+                if await run_in_threadpool(principal,authorization)!=uid:
+                    return
+                order=await run_in_threadpool(track,uid,oid)
+            except HTTPException:
+                return
+
+    return StreamingResponse(updates(current),media_type="text/event-stream",
+                             headers={"Cache-Control":"no-store","X-Accel-Buffering":"no"})

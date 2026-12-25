@@ -52,9 +52,35 @@ function App(){
   return()=>window.removeEventListener('keydown',close)
  },[])
  effect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return()=>clearInterval(id)},[])
- effect(()=>{if(!orders.some(o=>o.seconds_remaining))return
-  const id=setInterval(()=>api('orders').then(setOrders).catch(()=>warn('Could not refresh orders')),5000)
-  return()=>clearInterval(id)},[orders])
+ const active=orders.filter(o=>o.seconds_remaining).map(o=>o.order_id).join(',')
+ effect(()=>{
+  if(!active)return
+  const controller=new AbortController()
+  async function listen(id){
+   const response=await fetch('/api/orders/'+id+'/events',{headers:{Authorization:'Bearer '+token},signal:controller.signal})
+   if(!response.ok)throw Error('Tracking unavailable')
+   const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+   let buffer=''
+   while(true){
+    const {value,done}=await reader.read()
+    if(done)break
+    buffer+=value
+    const packets=buffer.split('\n\n');buffer=packets.pop()
+    for(const packet of packets){
+     if(!packet.startsWith('event: status\n'))continue
+     const update=JSON.parse(packet.split('\ndata: ')[1])
+     setOrders(rows=>rows.map(o=>o.order_id===id&&o.seconds_remaining?{...o,...update}:o))
+    }
+   }
+  }
+  let fallback
+  const poll=()=>{
+   if(controller.signal.aborted||fallback)return
+   fallback=setInterval(()=>api('orders').then(setOrders).catch(()=>warn('Could not refresh orders')),5000)
+  }
+  active.split(',').forEach(id=>listen(id).then(poll,poll))
+  return()=>{controller.abort();clearInterval(fallback)}
+ },[active])
  const count=cart.items.reduce((n,i)=>n+i.quantity,0)
  async function send(text){
   if(!text.trim()||busy)return
@@ -136,7 +162,9 @@ function App(){
  {i===log.length-1&&quote&&!valid&&count>0&&<button className="link" onClick={()=>send('Preview')}>Refresh preview</button>}
  </div></article>)}</div>}
  </div>
- <div className="compose">{!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
+ <div className="compose">
+ {orders.some(o=>o.seconds_remaining)&&<button className="link" aria-live="polite" onClick={()=>navigate('Orders')}><Clock3/>{orders.find(o=>o.seconds_remaining).restaurant} · {pretty(orders.find(o=>o.seconds_remaining).status)}<ChevronRight/></button>}
+ {!!log.length&&!home&&<button className="link ideas" onClick={()=>setHome(true)}><Sparkles/>Meal ideas</button>}<form onSubmit={e=>{e.preventDefault();send(input)}}><Sparkles/><input ref={box} aria-label="Message Genie" value={input} onChange={e=>type(e.target.value)} placeholder="Ask Genie for meal ideas…" maxLength={1200}/>
  <button className="send" aria-label="Send message" disabled={busy||!input.trim()}>{busy?<LoaderCircle className="spin"/>:<ArrowUp/>}</button></form>
  <small>{mode==='local'?'Local mode':'AI tool calling'} · Simulated orders only</small></div></>:
  page==='Explore'?<div className="scroll explore"><h2 className="row"><CityArt city={profile.city}/>Explore {profile.city}</h2><form onSubmit={e=>{e.preventDefault();explore(q)}}><Search/><input value={q} aria-label="Find dishes" placeholder="Find a dish, cuisine or restaurant" onChange={e=>query(e.target.value)}/><button className="link">Search</button></form>
@@ -144,6 +172,7 @@ function App(){
  <Restaurants {...{places,cart,busy,change,inspect}}/>
  </div>:
  <div className="scroll"><h2>Orders</h2>{!orders.length&&<p>No orders yet. Confirm a cart to start tracking.</p>}
+ {orders.some(o=>o.status!=='CANCELLED'&&o.city===profile.city)&&<button className="link" disabled={busy} onClick={()=>send('My usual')}><RotateCcw/>Show my usual</button>}
  {orders.map(o=><div className="place" key={o.order_id}><div className="row"><h3>{o.restaurant}</h3>₹{o.total}</div><small>#{o.order_id} · {new Date(o.placed_at*1000).toLocaleString()}</small>
  <p>{o.items.map(d=>d.quantity+' × '+d.name).join(', ')}</p><strong>{pretty(o.status)}</strong>
  {o.status!=='CANCELLED'&&<progress value={stages.indexOf(o.status)+1} max={5}/>}

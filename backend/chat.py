@@ -2,6 +2,8 @@ import asyncio
 import json
 import os
 import re
+from collections import Counter
+from starlette.concurrency import run_in_threadpool
 from weakref import WeakValueDictionary
 from fastapi import APIRouter, Header
 from fastapi.responses import StreamingResponse
@@ -142,6 +144,27 @@ async def add(call,key,count,rules):
     return explain(result["error"]) if result.get("error") else summary(await call("preview_order"))
 
 
+async def usual(uid,profile,state,call):
+    history=await run_in_threadpool(api.history,uid)
+    visits=Counter(d["id"] for order in history
+                   if order["city"]==profile["city"] and order["status"]!="CANCELLED"
+                   for d in order["items"])
+    state.pop("choices",None)
+    menus={}
+    rules=state.get("model_rules",state.get("rules",{}))
+    for dish_id,_ in visits.most_common(6):
+        rid=next(d["restaurant_id"] for o in history for d in o["items"] if d["id"]==dish_id)
+        if rid not in menus:
+            filters={k:v for k,v in rules.items() if k!="max_total"}
+            menus[rid]=await call("get_menu",restaurant_id=rid,**filters)
+        item=next((d for d in menus[rid].get("items",[]) if d["id"]==dish_id
+                   and d["price"]<=rules.get("max_total",profile["budget"])),None)
+        if item:
+            state.update(choices=[item],count=1,rules=rules,search={"query":item["name"]})
+            return f"From your past orders, {item['name']} is available for ₹{item['price']}. Add one? Choose First to preview."
+    return "I couldn't find a past dish that fits your current preferences here. What would you like to try?"
+
+
 async def turn(uid,authorization,message,queue,observed):
     async with locks.setdefault(uid,asyncio.Lock()):
         state=read_chat(uid)
@@ -197,6 +220,8 @@ async def turn(uid,authorization,message,queue,observed):
                     reply=summary(await call("preview_order"))
                 elif text in ("cart","view cart","show cart"):
                     reply=summary(await call("view_cart"))
+                elif text in ("my usual","show my usual","order my usual"):
+                    reply=await usual(uid,profile,state,call)
                 elif re.fullmatch(r"(track|cancel)( my)?( order)?( [0-9a-f]{20})?",text):
                     oid=text.split()[-1] if len(text.split()[-1])==20 else state.get("order_id")
                     reply=summary(await call(text.split()[0]+"_order",order_id=oid)) if oid else "Which order ID?"

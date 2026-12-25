@@ -72,4 +72,10 @@ Use a single application worker for the in-process chat locks. An external
 deployment would require shared coordination for multiple workers, verified
 PostgreSQL migrations, HTTPS and remote SDK checks. None is provisioned by
 local setup. Full chat history is capped at 40 stored messages per account.
-Order progress is polled every five seconds while active.
+The browser opens an authenticated event stream per active order. The server
+checks ownership before opening, rechecks authentication every five seconds
+and pushes stage changes until delivery or cancellation. Browser polling
+is a fallback if a stream disconnects. "My usual" ranks previously ordered
+dishes by number of non-cancelled orders in the current city. It checks up
+to six candidates against current menus before offering a single serving.
+Selecting the suggestion still requires a cart check and a fresh preview.
