@@ -8,6 +8,7 @@ from .db import engine
 from .identity import (Login, Signup, Profile, register, issue, digest, password_hash,
                        users, sessions, principal, profile_for)
 from .search import search, Filters
+from .commerce import transact, Edit, Approval
 
 router = APIRouter(prefix="/api")
 User = Annotated[str,Depends(principal)]
@@ -76,3 +77,38 @@ def menu(uid: User, rid: str, filters: Annotated[Filters,Query()]):
     with engine.connect() as conn:
         matches = search(conn,profile_for(conn,uid),filters,rid)
         return matches[0]["items"] if matches else []
+
+
+@router.get("/cart")
+def cart(uid: User):
+    return transact(engine,uid,"view_cart")
+
+
+@router.post("/cart/items")
+def edit_cart(uid: User, body: Edit):
+    return transact(engine,uid,"add_to_cart",body)
+
+
+@router.post("/cart/preview")
+def preview(uid: User):
+    return transact(engine,uid,"preview_order")
+
+
+@router.post("/orders")
+def place(uid: User, body: Approval):
+    return transact(engine,uid,"place_order",body.confirmation_id)
+
+
+@router.get("/orders")
+def history(uid: User):
+    return transact(engine,uid,"history")
+
+
+@router.get("/orders/{oid}")
+def track(uid: User, oid: str):
+    return transact(engine,uid,"track_order",oid)
+
+
+@router.post("/orders/{oid}/cancel")
+def cancel(uid: User, oid: str):
+    return transact(engine,uid,"cancel_order",oid)

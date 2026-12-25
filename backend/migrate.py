@@ -2,9 +2,10 @@
 from sqlalchemy import Table, Column, Integer, select
 from .db import metadata, engine, restaurants, dishes
 from .identity import users, sessions
+from .commerce import carts, orders
 
 versions = Table("schema_versions",metadata,Column("revision",Integer,primary_key=True))
-revisions = [(restaurants,dishes), (users,sessions)]
+revisions = [(restaurants,dishes), (users,sessions), (carts,orders)]
 
 
 def migrate(db=engine):
