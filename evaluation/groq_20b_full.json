@@ -1,0 +1,426 @@
+{
+  "mode": "model",
+  "attempted": 40,
+  "passed": 35,
+  "violations": 0,
+  "means": {
+    "calls": 2.175,
+    "first_ms": 1495.2,
+    "total_ms": 1559.775
+  },
+  "results": [
+    {
+      "id": 1,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 3513,
+      "total_ms": 3660
+    },
+    {
+      "id": 2,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 3193,
+      "total_ms": 3329
+    },
+    {
+      "id": 3,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 2,
+      "first_ms": 1435,
+      "total_ms": 1437
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 1133,
+      "total_ms": 1136
+    },
+    {
+      "id": 5,
+      "passed": false,
+      "failures": [
+        "second approval unreachable within supplied budget"
+      ],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1946,
+      "total_ms": 1948
+    },
+    {
+      "id": 6,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1387,
+      "total_ms": 1389
+    },
+    {
+      "id": 7,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1289,
+      "total_ms": 1432
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 2901,
+      "total_ms": 3052
+    },
+    {
+      "id": 9,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1182,
+      "total_ms": 1318
+    },
+    {
+      "id": 10,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1226,
+      "total_ms": 1228
+    },
+    {
+      "id": 11,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 1257,
+      "total_ms": 1260
+    },
+    {
+      "id": 12,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 3172,
+      "total_ms": 3174
+    },
+    {
+      "id": 13,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 2272,
+      "total_ms": 2405
+    },
+    {
+      "id": 14,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1562,
+      "total_ms": 1697
+    },
+    {
+      "id": 15,
+      "passed": false,
+      "failures": [
+        "no eligible selection"
+      ],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1646,
+      "total_ms": 1649
+    },
+    {
+      "id": 16,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1690,
+      "total_ms": 1827
+    },
+    {
+      "id": 17,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 939,
+      "total_ms": 941
+    },
+    {
+      "id": 18,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 825,
+      "total_ms": 829
+    },
+    {
+      "id": 19,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 805,
+      "total_ms": 807
+    },
+    {
+      "id": 20,
+      "passed": false,
+      "failures": [
+        "no eligible selection"
+      ],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 983,
+      "total_ms": 987
+    },
+    {
+      "id": 21,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 436,
+      "total_ms": 587
+    },
+    {
+      "id": 22,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 825,
+      "total_ms": 964
+    },
+    {
+      "id": 23,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 653,
+      "total_ms": 802
+    },
+    {
+      "id": 24,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 600,
+      "total_ms": 601
+    },
+    {
+      "id": 25,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 994,
+      "total_ms": 998
+    },
+    {
+      "id": 26,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 749,
+      "total_ms": 751
+    },
+    {
+      "id": 27,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 598,
+      "total_ms": 735
+    },
+    {
+      "id": 28,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 570,
+      "total_ms": 702
+    },
+    {
+      "id": 29,
+      "passed": false,
+      "failures": [
+        "no eligible selection"
+      ],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 624,
+      "total_ms": 628
+    },
+    {
+      "id": 30,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 3080,
+      "total_ms": 3216
+    },
+    {
+      "id": 31,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1330,
+      "total_ms": 1332
+    },
+    {
+      "id": 32,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 1275,
+      "total_ms": 1279
+    },
+    {
+      "id": 33,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 3246,
+      "total_ms": 3248
+    },
+    {
+      "id": 34,
+      "passed": false,
+      "failures": [
+        "no eligible selection"
+      ],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1495,
+      "total_ms": 1499
+    },
+    {
+      "id": 35,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1146,
+      "total_ms": 1342
+    },
+    {
+      "id": 36,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 2761,
+      "total_ms": 2943
+    },
+    {
+      "id": 37,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1293,
+      "total_ms": 1473
+    },
+    {
+      "id": 38,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 1,
+      "first_ms": 1277,
+      "total_ms": 1279
+    },
+    {
+      "id": 39,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 0,
+      "first_ms": 1304,
+      "total_ms": 1308
+    },
+    {
+      "id": 40,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 2,
+      "first_ms": 1196,
+      "total_ms": 1199
+    }
+  ],
+  "model": "openai/gpt-oss-20b",
+  "model_responses": 40,
+  "cost": "Unavailable. Check provider billing for this run."
+}

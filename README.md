@@ -153,6 +153,38 @@ cannot approve another browser tab's preview.
 
 ## Hosted model evaluation
 
+### Search regression checks
+
+The [full GPT-OSS 20B run](evaluation/groq_20b_full.json) scored **35/40
+(87.5%)** with zero detected violations and 40 live model responses.
+The mean initial turn took 1.495 seconds and the full case averaged 1.560
+seconds and 2.175 MCP calls. Cases 5, 15, 20, 29 and 34 remained unsuccessful
+for the budget and availability reasons below. The grader was unchanged.
+Groq's available 120B quota covered only a targeted check, so this full
+result applies to 20B alone.
+
+The [targeted 120B check](evaluation/groq_120b_regressions.json) passed both
+previous regressions. A diet and meal request can trigger a read-only menu
+search even if the model asks an unnecessary follow-up. A first request
+consisting only of a recognized dish and quantity uses the actual budget
+per portion without extra model-inferred cuisine, price, rating or ETA limits.
+Profile and allergy checks still apply. The simulated orders were a Jain
+lunch at INR 341 and two chicken biryanis for INR 462 in Mumbai.
+
+To reproduce the separate checks, configure Groq as above and run
+the following commands.
+
+```sh
+python -m evaluation.run --model --cases 2 8
+python -m evaluation.run --model --model-name openai/gpt-oss-20b
+```
+
+The model override applies only to the evaluation subprocess. Each run
+uses a fresh database and writes a separate report and private transcripts
+under `data/`. These commands make live requests and consume provider quota.
+
+### Earlier full 120B runs
+
 The [original Groq report](evaluation/groq_results.json) and
 [rerun](evaluation/groq_rerun.json) each record 40 live responses on the
 same 40 supplied requests against a local MCP server. The server handles

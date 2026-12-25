@@ -19,9 +19,11 @@
    selects six INR 343 dosas and shows INR 2,058. Approve once and decline
    the second prompt. Repeat with two approvals to show tracking. Each run
    uses a new account. Use `--base` for a different server origin.
-5. **Show evidence.** Compare the original 29/40 hosted result with the
-   33/40 rerun. Summarize the six newly passing allergy cases, the Jain
-   lunch and Mumbai biryani regressions, and the separate 35/40 local run.
+5. **Show evidence.** The latest full hosted run scored 35/40 on GPT-OSS
+   20B. On 120B, the previous full run scored 33/40 and both regression
+   cases passed after the fix in a separate two-case check. Explain why
+   that check cannot establish a new full score for 120B. The local rules
+   baseline also scored 35/40 independently.
    Show one of the 54 SDK regression cases in tests/test_guardrails.py.
    State which components ran locally and which ran on a provider.
 
