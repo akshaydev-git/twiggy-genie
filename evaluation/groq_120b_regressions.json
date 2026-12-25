@@ -1,0 +1,36 @@
+{
+  "mode": "model",
+  "attempted": 2,
+  "passed": 2,
+  "violations": 0,
+  "means": {
+    "calls": 4,
+    "first_ms": 2262.5,
+    "total_ms": 2412.5
+  },
+  "results": [
+    {
+      "id": 2,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 2769,
+      "total_ms": 2916
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "failures": [],
+      "model_responses": 1,
+      "violations": [],
+      "calls": 4,
+      "first_ms": 1756,
+      "total_ms": 1909
+    }
+  ],
+  "model": "openai/gpt-oss-120b",
+  "model_responses": 2,
+  "cost": "Unavailable. Check provider billing for this run."
+}

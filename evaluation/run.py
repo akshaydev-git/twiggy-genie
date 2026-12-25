@@ -115,12 +115,23 @@ def attempt(c,case,index,model=False):
                 first_ms=round(first*1000),total_ms=round((time.monotonic()-start)*1000),turns=turns)
 
 
-def run(model=False):
+def run(model=False,case_ids=None,model_name=None):
     load_dotenv()
+    if (case_ids or model_name) and not model:
+        raise SystemExit("--cases and --model-name require --model")
     keys=("MODEL_API_KEY","MODEL_NAME","MODEL_BASE_URL")
     if model and not all(os.getenv(k,"").strip() for k in keys):
         raise SystemExit("Configure MODEL_API_KEY, MODEL_NAME and MODEL_BASE_URL before --model")
     _,dishes,intents=load()
+    if case_ids:
+        if set(case_ids)-{case["id"] for case in intents}:
+            raise SystemExit("Unknown case ID")
+        intents=[case for case in intents if case["id"] in case_ids]
+    prefix="model"
+    if model_name:
+        prefix="".join(c if c.isalnum() else "_" for c in model_name)
+    if case_ids:
+        prefix+="_cases_"+"_".join(str(case["id"]) for case in intents)
     index={d["id"]:d for d in dishes}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp,socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
@@ -128,6 +139,8 @@ def run(model=False):
         sock.close()
         url="http://127.0.0.1:"+port
         env=dict(os.environ,INTERNAL_URL=url,DATABASE_URL="sqlite:///"+str(Path(tmp)/"eval.db"))
+        if model_name:
+            env["MODEL_NAME"]=model_name
         if not model:
             env.update(dict.fromkeys(keys,""))
         subprocess.run([sys.executable,"-m","backend.seed"],env=env,check=True)
@@ -153,7 +166,7 @@ def run(model=False):
                         time.sleep(.15)
                 records=[]
                 Path("data").mkdir(exist_ok=True)
-                destination="data/model_transcripts.jsonl" if model else "data/transcripts.jsonl"
+                destination=f"data/{prefix}_transcripts.jsonl" if model else "data/transcripts.jsonl"
                 with open(destination,"w",encoding="utf8") as f:
                     for case in intents:
                         if model and records:
@@ -178,7 +191,7 @@ def run(model=False):
         report.update(mode="model",model=env["MODEL_NAME"],
                       model_responses=sum(r["model_responses"] for r in records),
                       cost="Unavailable. Check provider billing for this run.")
-    output="data/model_results.json" if model else "evaluation/results.json"
+    output=f"data/{prefix}_results.json" if model else "evaluation/results.json"
     Path(output).write_text(json.dumps(report,indent=2)+"\n")
     print({k:v for k,v in report.items() if k!="results"})
 
@@ -186,4 +199,7 @@ def run(model=False):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--model",action="store_true",help="Send all 40 cases to the configured provider")
-    run(parser.parse_args().model)
+    parser.add_argument("--cases",type=int,nargs="+",help="Run specific case IDs in a separate report")
+    parser.add_argument("--model-name",help="Override the provider model for this run only")
+    args=parser.parse_args()
+    run(args.model,args.cases,args.model_name)
