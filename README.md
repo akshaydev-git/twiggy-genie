@@ -55,12 +55,23 @@ clean mobile browser check. See [architecture](ARCHITECTURE.md) and the
   see other additions. Host updates are automatic. The link is private to
   its holders, expires in 30 minutes and closes on host edit, profile
   change, review or **End sharing**. Only the host can confirm.
-* **Time-based suggestions**. The third welcome card changes with the
-  device clock for breakfast, lunch, tea, dinner and late nights.
+* **Time-based suggestions**. The first card uses the device clock for
+  breakfast, lunch, tea, dinner and late nights. Quick, value and rating
+  picks use the same eligible menu and remaining cart budget. Clicking a
+  card checks the exact dish via MCP and answers with price and ETA.
+  Selection and checkout are separate steps. With no matches, check the
+  cart or preferences. These shortcuts use deterministic lookups.
 
 Run `node tests/bonus.cjs` with the app on port 18679 or set `TEST_URL`
 to its origin. The test uses isolated guest sessions and simulated speech
 callbacks. Check actual audio separately on a supported device.
+
+Use `node tests/ideas.cjs` to click each default card and compare the
+answer with the advertised dish and price. Run `node tests/photos.cjs`
+to measure the first mobile Explore view. Both default to port 8765.
+The photo test simulates 2 Mbps and 80 ms latency on HTTP and leaves
+HTTPS unthrottled. The checked-in WebP files come from the original
+sheets via `node scripts/photos.cjs` with Sharp 0.34.5 installed.
 
 ## AI usage log
 

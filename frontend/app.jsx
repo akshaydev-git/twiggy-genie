@@ -4,7 +4,7 @@ import {Sparkles,Compass,ReceiptText,MapPin,ChevronDown,ShoppingBag,ArrowUp,Arro
  UserRound,SlidersHorizontal,Leaf,Clock3,Plus,Minus,X,Search,Check,ChevronRight,LoaderCircle,IndianRupee,ShieldCheck,RotateCcw} from 'lucide-react'
 import {Genie,Bag} from './art'
 import {Mascot,Prompt,flyToCart} from './interactive'
-import {meal,Dictate,ReadAloud,Share,Join} from './bonus'
+import {Dictate,ReadAloud,Share,Join} from './bonus'
 import './style.css'
 import './motion.css'
 import {Restaurants,CartItems,DishPreview} from './dishes'
@@ -12,7 +12,21 @@ import {Restaurants,CartItems,DishPreview} from './dishes'
 import {Picker,cityChoices,dietChoices,diets,CityArt} from './picker'
 const fresh={city:cityChoices[0].value,address:'City centre',diet:'veg',budget:500,allergens:[]}
 const moveCity=(p,city)=>({...p,city,address:'City centre',lat:null,lng:null})
-const examples=hour=>[['🌶️','Something spicy','Under ₹300','Find something spicy under ₹300'],['🥗','Keep it light','Fresh & healthy','Show me healthy food'],meal(hour),['🍨','Something sweet','Desserts under ₹200','Find a dessert under ₹200']]
+function Ideas({send,busy,cart,hour,show}){
+ const [ideas,set]=state(null),[retry,attempt]=state(0)
+ effect(()=>{
+  let current=true
+  set(null)
+  api('ideas?hour='+hour).then(rows=>{if(current)set(rows)}).catch(()=>{if(current)set(false)})
+  return()=>{current=false}
+ },[hour,cart.cart_version,retry])
+ if(ideas===null)return <p role="status">Checking nearby menus…</p>
+ if(!ideas)return <button className="link" onClick={()=>attempt(retry+1)}>Retry meal ideas</button>
+ if(!ideas.length)return <p>{cart.items.length?'No extra servings fit this cart. Review your items or ':'No available dishes fit right now. '}<button className="link" onClick={()=>show('Preferences')}>Check preferences</button></p>
+ return <div className="suggest">{ideas.map(d=><Prompt key={d.id}
+  example={[d.icon,d.title,d.name+' · ₹'+d.price,'How much is '+d.name+' and when can it arrive?']}
+  busy={busy} send={text=>send(text,d.id)}/>)}</div>
+}
 const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED']
 const pretty=s=>s?.replaceAll('_',' ').toLowerCase()
 let token=localStorage.twiggy
@@ -83,13 +97,13 @@ function App(){
   return()=>{controller.abort();clearInterval(fallback)}
  },[active])
  const count=cart.items.reduce((n,i)=>n+i.quantity,0)
- async function send(text){
+ async function send(text,idea_id){
   if(!text.trim()||busy)return
   go('Genie');setHome(false);show('');type('');preview(null)
   const prior=[...log,{role:'user',text}], answer={role:'assistant',text:'',trace:[]}
   const paint=()=>update([...prior,{...answer}]);paint()
   await run(async()=>{
-   const response=await api('chat',{text,preview_id:quote?.confirmation_id},'POST',true)
+   const response=await api('chat',{text,idea_id,preview_id:quote?.confirmation_id},'POST',true)
    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
    let buffer=''
    while(true){
@@ -150,7 +164,7 @@ function App(){
  {!log.length||home?<div className="welcome">
  <Mascot/><h1>What are you <em>craving?</em></h1>
  <p>Tell me your mood, budget or diet. I’ll find your next meal.</p>
- <div className="suggest">{examples(new Date(now).getHours()).map(example=><Prompt key={example[1]} example={example} busy={busy} send={send}/>)}</div>
+ {token&&<Ideas {...{send,busy,cart,show}} hour={new Date(now).getHours()}/>}
  {log.length>0&&<button className="link resume" onClick={()=>setHome(false)}>Return to conversation <ChevronRight/></button>}
  </div>:
  <div className="messages">{log.map((m,i)=><article key={i} className={m.role}>

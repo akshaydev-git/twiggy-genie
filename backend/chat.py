@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy import Table, Column, ForeignKey, JSON, select
 from . import api
+from .ideas import candidates
 from .hinglish import normalize as normalize_phrase
 from .db import metadata
 from .identity import Strict, profile_for
@@ -24,6 +25,7 @@ locks=WeakValueDictionary()
 
 class Message(Strict):
     text:str=Field(min_length=1,max_length=1200)
+    idea_id:str|None=Field(default=None,pattern=r"^D[0-9]{4}$")
     preview_id:str|None=Field(default=None,min_length=1,max_length=128)
 
 
@@ -166,7 +168,22 @@ async def usual(uid,profile,state,call):
     return "I couldn't find a past dish that fits your current preferences here. What would you like to try?"
 
 
-async def turn(uid,authorization,message,queue,observed):
+async def show_idea(uid, key, state, call):
+    for field in ("choices","clarification","model_rules","model_options","rules","search"):
+        state.pop(field,None)
+    with api.engine.connect() as conn:
+        choice=next((d for d in candidates(conn,uid) if d["id"]==key),None)
+    if choice:
+        menu=await call("get_menu",restaurant_id=choice["restaurant_id"],limit=50)
+        item=next((d for d in menu.get("items") or [] if d["id"]==key),None)
+        if item:
+            state.update(choices=[item],count=1,rules={},search={"query":item["name"]})
+            return (f"{item['name']} from {choice['restaurant']} costs ₹{item['price']} "
+                    f"and takes about {item['eta_minutes']} minutes. Add one to your cart?")
+    return "That option changed. Open Meal ideas for fresh picks that fit your cart."
+
+
+async def turn(uid,authorization,message,queue,observed,idea_id=None):
     async with locks.setdefault(uid,asyncio.Lock()):
         state=read_chat(uid)
         history=state["history"]
@@ -184,7 +201,7 @@ async def turn(uid,authorization,message,queue,observed):
             async with asyncio.timeout(65),connect(os.getenv("INTERNAL_URL","http://127.0.0.1:8000"),authorization) as session:
                 schemas=(await session.list_tools()).tools
                 permitted={s.name for s in schemas}
-                approved=text in APPROVALS
+                approved=idea_id is None and text in APPROVALS
                 async def call(name,**args):
                     if name not in permitted or len(trace)>=12:
                         raise ValueError("Invalid tool request")
@@ -206,7 +223,9 @@ async def turn(uid,authorization,message,queue,observed):
                     await queue.put(("result",dict(name=name,data=data)))
                     return data
 
-                if approved:
+                if idea_id:
+                    reply=await show_idea(uid,idea_id,state,call)
+                elif approved:
                     if pending:
                         reply=summary(await call("place_order",confirmation_id=pending["confirmation_id"]))
                     else:
@@ -271,7 +290,7 @@ async def chat(uid:api.User,body:Message,authorization:str=Header()):
         queue=asyncio.Queue()
         async def run():
             try:
-                await turn(uid,authorization,body.text,queue,observed)
+                await turn(uid,authorization,body.text,queue,observed,body.idea_id)
             finally:
                 await queue.put(None)
         task=asyncio.create_task(run())

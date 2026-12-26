@@ -44,6 +44,14 @@ def require(condition, code, status=409):
         raise HTTPException(status,code)
 
 
+def check_item(profile, item, rule, minutes):
+    error = violation(profile,item,rule)
+    require(not error,error)
+    require(minutes<=rule.max_eta_minutes,"ETA_EXCEEDED")
+    require((rule.spice_level or 1)<=item.spice_level<=rule.max_spice,"SPICE_MISMATCH")
+    require(item.price<=rule.max_price,"PRICE_EXCEEDED")
+
+
 def snapshot(conn, profile, cart):
     lines, total, eta, restaurant = [], 0, 0, None
     rules = [Rules.model_validate(x) for x in cart["rules"]] or [Rules()]
@@ -59,11 +67,7 @@ def snapshot(conn, profile, cart):
         require(restaurant.id==item.restaurant_id,"CART_CONFLICT")
         minutes = travel(profile,restaurant)+item.prep_minutes
         for rule in rules:
-            error = violation(profile,item,rule)
-            require(not error,error)
-            require(minutes<=rule.max_eta_minutes,"ETA_EXCEEDED")
-            require((rule.spice_level or 1)<=item.spice_level<=rule.max_spice,"SPICE_MISMATCH")
-            require(item.price<=rule.max_price,"PRICE_EXCEEDED")
+            check_item(profile,item,rule,minutes)
         eta = max(minutes,eta)
         total += qty*item.price
         lines.append(dict(item,quantity=qty,subtotal=qty*item.price))

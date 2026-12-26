@@ -16,6 +16,7 @@ from .search import search, Filters
 from .commerce import transact, Edit, Approval
 from .groups import Invite, share, contribute
 from .commerce import groups
+from .ideas import ideas
 
 router = APIRouter(prefix="/api")
 User = Annotated[str,Depends(principal)]
@@ -92,6 +93,12 @@ def explore(uid: User, filters: Annotated[Filters,Query()]):
     """Return the matching variants together, without a request per restaurant."""
     with engine.connect() as conn:
         return search(conn,profile_for(conn,uid),filters,items_per_place=25)
+
+
+@router.get("/ideas")
+def meal_ideas(uid: User, hour: int = Query(ge=0,le=23)):
+    with engine.connect() as conn:
+        return ideas(conn,uid,hour)
 
 
 @router.post("/group")

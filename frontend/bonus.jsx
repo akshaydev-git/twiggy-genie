@@ -3,14 +3,6 @@ import {Mic,Square,Volume2,Users,Copy,X,Plus} from 'lucide-react'
 import {Photo} from './dishes'
 import './bonus.css'
 
-export function meal(hour){
- if(hour<5||hour>=22)return ['🌙','Late bite','Light & quick','Find light food within 30 minutes']
- if(hour<11)return ['☀️','Breakfast','Dosa nearby','Find a dosa within 30 minutes']
- if(hour<15)return ['🍛','Lunch break','Biryani nearby','Find biryani within 30 minutes']
- if(hour<18)return ['🫖','Tea break','Snack ideas','Find a samosa']
- return ['🍲','Dinner time','Biryani nearby','Find biryani within 30 minutes']
-}
-
 export function Dictate({type,busy,warn}){
  const current=useRef(null),[active,set]=useState(false)
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
