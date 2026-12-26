@@ -41,8 +41,17 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
+class Assets(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # esbuild includes the content hash in each WebP filename.
+        if path.endswith(".webp") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 web = Path(__file__).resolve().parent.parent / "frontend"
-app.mount("/assets",StaticFiles(directory=web/"dist",check_dir=False),name="assets")
+app.mount("/assets",Assets(directory=web/"dist",check_dir=False),name="assets")
 
 
 @app.get("/",include_in_schema=False)

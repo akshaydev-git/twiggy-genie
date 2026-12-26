@@ -1,6 +1,6 @@
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {Check,ChevronDown,Leaf,Drumstick,Egg,Sprout} from 'lucide-react'
-import landmarks from './landmarks.jpg'
+import landmarks from './cities.webp'
 import './picker.css'
 
 const icons={veg:Leaf,nonveg:Drumstick,jain:Sprout,eggetarian:Egg}

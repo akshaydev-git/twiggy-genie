@@ -2,7 +2,7 @@
   "name": "twiggy-web",
   "private": true,
   "scripts": {
-    "build": "esbuild app.jsx --bundle --minify --format=esm --splitting --outdir=dist --loader:.woff2=file --loader:.jpg=file --public-path=/assets"
+    "build": "esbuild app.jsx --bundle --minify --format=esm --splitting --outdir=dist --loader:.woff2=file --loader:.jpg=file --loader:.webp=file --public-path=/assets"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

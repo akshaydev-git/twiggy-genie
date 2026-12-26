@@ -1,46 +1,51 @@
 import React,{useRef,useEffect,useState,useMemo} from 'react'
 import {Picker} from './picker'
 import {ChevronLeft,ChevronRight,Clock3,Flame,Maximize2,Minus,Plus,Star,Utensils,X} from 'lucide-react'
-import mains from './food/mains.jpg'
-import bowls from './food/bowls.jpg'
-import plates from './food/plates.jpg'
-import mainsAlt from './food/mains-alt.jpg'
-import bowlsAlt from './food/bowls-alt.jpg'
-import platesAlt from './food/plates-alt.jpg'
+const tile=(sheet,i)=>require('./tiles/'+sheet+'-'+i+'.webp')
 import './dishes.css'
 
 // Each 4 x 4 sheet has a matching second set with different plating.
 const groups=[
- [mains,[
+ ['mains',[
  'Aloo Paratha','Bhel Puri','Butter Chicken','Chettinad Chicken',
  'Chicken Kathi Roll','Chilli Paneer','Chocolate Brownie','Chole Bhature',
  'Crab Masala','Dabeli','Dal Makhani','Egg Biryani',
  'Egg Fried Rice','Fish Fry','Fruit Custard','Grilled Chicken Bowl']],
- [bowls,[
+ ['bowls',[
  'Gulab Jamun','Hyderabadi Chicken Biryani','Idli Sambar','Jeera Rice',
  'Kadai Paneer','Kung Pao Chicken','Lemon Rice','Millet Khichdi',
  'Mutton Biryani','Mysore Masala Dosa','Paneer Biryani','Paneer Butter Masala',
  'Paneer Tikka Salad','Pani Puri','Pav Bhaji','Peanut Chikki']],
- [plates,[
+ ['plates',[
  'Prawn Curry','Quinoa Salad','Rasmalai','Rava Upma',
  'Rogan Josh','Schezwan Fried Rice','Sprouts Chaat','Vada Pav',
  'Veg Dum Biryani','Veg Hakka Noodles','Veg Manchurian','Veg Thali',
  'Masala Dosa',null,null,'Medu Vada']]
 ]
 const photos=new Map()
-groups.forEach(([url,names],sheet)=>names.forEach((name,i)=>{
- if(name)photos.set(name,{urls:[url,[mainsAlt,bowlsAlt,platesAlt][sheet]],x:i%4,y:Math.floor(i/4)})
+groups.forEach(([sheet,names])=>names.forEach((name,i)=>{
+ if(name)photos.set(name,[tile(sheet,i),tile(sheet+'-alt',i)])
 }))
-photos.set('Veg Thali (Coastal)',{urls:[platesAlt],x:1,y:3})
+photos.set('Veg Thali (Coastal)',[tile('plates-alt',13)])
 const base=d=>d.name.replace(/ \((Regular|Large|Combo|Special)\)$/,'')
 const variant=d=>d.name.slice(base(d).length+2,-1)||'Classic'
 // A stable, ID-based photo also works after reloading directly into the cart.
 const shot=d=>Number(d.id.slice(1))%2
 export function Photo({dish}){
  const image=photos.get(base(dish))
+ const holder=useRef(null)
+ const [near,setNear]=useState(false)
+ useEffect(()=>{
+  if(!holder.current||near)return
+  const observer=new IntersectionObserver(([entry])=>{
+   if(entry.isIntersecting){setNear(true);observer.disconnect()}
+  },{rootMargin:'240px'})
+  observer.observe(holder.current)
+  return ()=>observer.disconnect()
+ },[near,image])
  if(!image)return <Utensils/>
- return <span className="dish-crop" aria-hidden="true"><img key={dish.id} alt="" draggable="false" src={image.urls[shot(dish)]||image.urls[0]}
-  style={{left:-100*image.x+'%',top:-100*image.y+'%'}}/></span>
+ return <span ref={holder} className="dish-crop" aria-hidden="true">{near&&
+  <img key={dish.id} alt="" draggable="false" decoding="async" src={image[shot(dish)]||image[0]}/>}</span>
 }
 function Diet({dish}){
  return <span className={'diet-tag '+dish.veg_type}>{({veg:'Veg',egg:'Egg',nonveg:'Non-veg'})[dish.veg_type]}</span>

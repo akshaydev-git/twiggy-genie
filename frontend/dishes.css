@@ -14,7 +14,7 @@
 .dish-photo,.cart-photo,.food-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:#ffefde;color:#ac5b2a;padding:0;cursor:zoom-in}
 .dish-photo{width:100%;aspect-ratio:1.52}
 .dish-crop{display:block;position:absolute;width:103%;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);z-index:-1;transition:transform .55s cubic-bezier(.21,.8,.31,1)}
-.dish-crop img{position:absolute;width:400%;height:400%;max-width:none;pointer-events:none}
+.dish-crop img{position:absolute;width:100%;height:100%;object-fit:cover;max-width:none;pointer-events:none}
 .dish-photo:focus-visible,.cart-photo:focus-visible{outline-offset:-4px}
 .diet-tag{display:inline-flex;align-items:center;gap:5px;color:#216342;background:#fffef8;border-radius:7px;font-size:11px;line-height:1;font-weight:750;padding:5px 7px}
 .diet-tag:before{content:"";background:currentColor;border:2px solid white;width:6px;height:6px;border-radius:3px;outline:1px solid}
